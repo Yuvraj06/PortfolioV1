@@ -1,0 +1,75 @@
+{
+  "categories": [
+    {
+      "id": "robotics",
+      "pipeId": "pipe1",
+      "title": "Robotics",
+      "projects": [
+        {
+          "title": "Placeholder Robotics Project 1",
+          "description": "Placeholder description of a robotics project — what it does, the problem it solves, and any notable results.",
+          "techStack": ["ROS", "Python", "C++"],
+          "links": { "github": "#", "demo": "#" },
+          "image": ""
+        },
+        {
+          "title": "Placeholder Robotics Project 2",
+          "description": "Another placeholder robotics project entry, to be replaced with real content.",
+          "techStack": ["Arduino", "C++"],
+          "links": { "github": "#" },
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "cs",
+      "pipeId": "pipe2",
+      "title": "Computer Science",
+      "projects": [
+        {
+          "title": "Placeholder CS Project 1",
+          "description": "Placeholder description of a CS project — algorithms, systems work, or coursework highlights go here.",
+          "techStack": ["TypeScript", "Node.js"],
+          "links": { "github": "#", "demo": "#" },
+          "image": ""
+        },
+        {
+          "title": "Placeholder CS Project 2",
+          "description": "Another placeholder CS project entry, to be replaced with real content.",
+          "techStack": ["Python"],
+          "links": { "github": "#" },
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "gamedev",
+      "pipeId": "pipe3",
+      "title": "Game Dev",
+      "projects": [
+        {
+          "title": "This Portfolio Itself",
+          "description": "You're playing it right now — a Mario-style platformer built with Phaser 3, React, and TypeScript.",
+          "techStack": ["Phaser 3", "React", "TypeScript", "Vite"],
+          "links": { "github": "#" },
+          "image": ""
+        },
+        {
+          "title": "Placeholder Game Dev Project",
+          "description": "Another placeholder game dev project entry, to be replaced with real content.",
+          "techStack": ["Unity", "C#"],
+          "links": { "github": "#", "demo": "#" },
+          "image": ""
+        }
+      ]
+    }
+  ],
+  "about": {
+    "bio": "Placeholder bio — a short paragraph about who you are, what you're looking for, and what makes you interesting to a recruiter skimming this page.",
+    "contact": {
+      "email": "you@example.com",
+      "linkedin": "https://linkedin.com/in/placeholder",
+      "resume": "/resume.pdf"
+    }
+  }
+}
