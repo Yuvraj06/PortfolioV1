@@ -1,0 +1,289 @@
+import Phaser from 'phaser';
+import { content } from '../../content/loadContent';
+import { registerPlantAnims, type CaveBackdrop } from '../../features/cave';
+import { buildContact } from '../../features/contact';
+import { buildHallway, hallwayInteractables, hallwayWidth, type Exhibit, type Hallway } from '../../features/hallway';
+import { buildOverworld, PIT_W, PLAYER_START, type SurfacePit } from '../../features/overworld';
+import { drawEarth, drawTunnel, travelThroughTunnel, type Point } from '../../features/tunnels';
+import type { Interactable } from '../../shared/interactable';
+import {
+  contains,
+  Depth,
+  HALL_CUT_Y,
+  HALL_SHAFT_TOP,
+  NETWORK_TOP,
+  SCREEN_H,
+  SCREEN_W,
+  SURFACE_CUT_Y,
+  SURFACE_GROUND_Y,
+  SURFACE_SHAFT_END,
+  WORLD_H,
+} from '../../shared/layout';
+import { createPlayer } from '../../shared/player';
+import { SectionCamera } from '../../shared/sectionCamera';
+import { PLAYER_FRAME, SPRITE_SCALE, SpriteKey } from '../../shared/sprites';
+import { GameEvent, gameEvents, gameState, TITLE_ZOOM, TITLE_ZOOM_MS } from '../gameEvents';
+import { SOLID_KEY } from '../placeholderTextures';
+import { createPlayerKeys, updatePlayerMovement, type PlayerKeys } from '../playerControls';
+
+const ZOOM_MS = 450;
+
+/**
+ * The entire game as one world: surface, tunnels and rooms all live here.
+ * Nothing ever switches scene — moving between areas is only ever the
+ * camera sliding a screen over or riding a tunnel.
+ */
+export class WorldScene extends Phaser.Scene {
+  private player!: Phaser.Physics.Arcade.Sprite;
+  private keys!: PlayerKeys;
+  private solids!: Phaser.Physics.Arcade.StaticGroup;
+  private sectionCam!: SectionCamera;
+  private hallways: Hallway[] = [];
+  private interactables: Interactable[] = [];
+  private backdrops: CaveBackdrop[] = [];
+  private promptText!: Phaser.GameObjects.Text;
+  private locked = true;
+
+  constructor() {
+    super('World');
+  }
+
+  create() {
+    this.hallways = [];
+    this.interactables = [];
+    this.locked = !gameState.started;
+
+    const categories = content.categories;
+
+    // Rooms sit in their own row, as wide as their projects need, with an
+    // empty screen of earth either side so each tunnel has the view to
+    // itself (that's what keeps the travel cut invisible).
+    const placements: number[] = [];
+    let nextLeft = SCREEN_W;
+    categories.forEach((c) => {
+      placements.push(nextLeft);
+      nextLeft += hallwayWidth(c.projects.length) + SCREEN_W;
+    });
+    // Surface is 3 screens (start, pits, contact); rooms may run wider.
+    const width = Math.max(3 * SCREEN_W, nextLeft);
+
+    this.physics.world.setBounds(0, 0, width, WORLD_H);
+    this.cameras.main.setBounds(0, 0, width, WORLD_H);
+    this.solids = this.physics.add.staticGroup();
+    const addSolid = (x: number, y: number, w: number, h: number) => this.addSolid(x, y, w, h);
+
+    registerPlantAnims(this);
+    drawEarth(this, width);
+    const overworld = buildOverworld(this, categories, content.about.bio, width, addSolid);
+    this.hallways = categories.map((c, i) => buildHallway(this, c, placements[i], addSolid));
+    this.backdrops = [overworld.backdrop, ...this.hallways.map((h) => h.backdrop)];
+
+    overworld.pits.forEach((pit) => this.connect(pit, this.hallways[pit.index]));
+
+    this.player = createPlayer(this, PLAYER_START.x, PLAYER_START.y, this.solids);
+    this.player.setDepth(Depth.player);
+
+    const contact = buildContact(this, overworld.contactScreenX, content.about.contact);
+    this.physics.add.collider(this.player, contact.group, (p, b) =>
+      contact.onCollide(p as Phaser.Physics.Arcade.Sprite, b as Phaser.Physics.Arcade.Sprite),
+    );
+
+    // Darkened screen edges, fixed to the camera.
+    this.add.image(SCREEN_W / 2, SCREEN_H / 2, SpriteKey.vignette).setScrollFactor(0).setDepth(Depth.vignette);
+
+    this.sectionCam = new SectionCamera(this, this.cameras.main);
+    this.sectionCam.snapTo(this.player.x, this.player.y);
+    if (!gameState.started) this.showTitleView();
+
+    this.keys = createPlayerKeys(this.input);
+    this.promptText = this.add
+      .text(0, 0, '', { fontFamily: 'monospace', fontSize: '14px', color: '#e8fff2', stroke: '#04100c', strokeThickness: 3 })
+      .setOrigin(0.5, 1)
+      .setDepth(Depth.ui)
+      .setVisible(false);
+
+    gameEvents.removeAllListeners(GameEvent.ModalClosed);
+    gameEvents.on(GameEvent.ModalClosed, () => this.zoomOut());
+    gameEvents.removeAllListeners(GameEvent.Start);
+    gameEvents.on(GameEvent.Start, () => this.zoomIntoGame());
+  }
+
+  /**
+   * While the title screen is up, the first screen is shown shrunk to exactly
+   * the size of the TV's glass. Bounds are lifted so the camera can centre it.
+   */
+  private showTitleView() {
+    const cam = this.cameras.main;
+    cam.removeBounds();
+    cam.setZoom(TITLE_ZOOM);
+    cam.centerOn(SCREEN_W / 2, SCREEN_H / 2);
+  }
+
+  /** Runs in step with the TV's CSS zoom so the two stay pixel-matched. */
+  private zoomIntoGame() {
+    const cam = this.cameras.main;
+    cam.zoomTo(1, TITLE_ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+      if (progress < 1) return;
+      cam.setBounds(0, 0, this.physics.world.bounds.width, WORLD_H);
+      this.sectionCam.snapTo(this.player.x, this.player.y);
+      this.locked = false;
+    });
+  }
+
+  private addSolid(x: number, y: number, w: number, h: number) {
+    const solid = this.solids.create(x + w / 2, y + h / 2, SOLID_KEY) as Phaser.Physics.Arcade.Sprite;
+    solid.setDisplaySize(w, h).refreshBody().setVisible(false);
+  }
+
+  /**
+   * Wires a surface pit to its room. The two are not physically joined: the
+   * pit drops into a short tunnel, the room has its own tunnel coming down
+   * from above, and travel cuts from one to the other at matching depths
+   * (see layout.ts).
+   */
+  private connect(pit: SurfacePit, hall: Hallway) {
+    const half = (PLAYER_FRAME.height * SPRITE_SCALE) / 2;
+
+    // The pit's top stays visible (you can see into it). The deeper part only
+    // shows while it's being ridden: pits sit close together, and the
+    // neighbours would otherwise appear in the cut view.
+    drawTunnel(this, [{ x: pit.x, y: SURFACE_GROUND_Y }, { x: pit.x, y: NETWORK_TOP }], SURFACE_CUT_Y);
+    const shaft = drawTunnel(this, [{ x: pit.x, y: NETWORK_TOP }, { x: pit.x, y: SURFACE_SHAFT_END }], SURFACE_CUT_Y);
+    const showShaft = (on: boolean) => shaft.forEach((part) => part.setVisible(on));
+    showShaft(false);
+
+    drawTunnel(this, [{ x: hall.entry.x, y: HALL_SHAFT_TOP }, { x: hall.entry.x, y: hall.entry.mouthY }], HALL_CUT_Y);
+    const exitY = hall.exitStart.y;
+    // The run through the wall is drawn over the wall, so it reads as a hole.
+    drawTunnel(this, [{ x: hall.exitStart.x, y: exitY }, { x: hall.wallX, y: exitY }], HALL_CUT_Y, Depth.shell + 0.5);
+    drawTunnel(this, [{ x: hall.wallX, y: exitY }, { x: hall.wallX, y: HALL_SHAFT_TOP }], HALL_CUT_Y);
+
+    this.interactables.push({
+      sensor: new Phaser.Geom.Rectangle(pit.x - PIT_W / 2 + 8, SURFACE_GROUND_Y + 8, PIT_W - 16, 40),
+      prompt: '',
+      promptX: pit.x,
+      promptY: SURFACE_GROUND_Y,
+      key: 'auto',
+      needsGround: false,
+      run: () =>
+        this.ride(showShaft, [
+          [
+            { x: this.player.x, y: this.player.y },
+            { x: pit.x, y: SURFACE_CUT_Y },
+          ],
+          [
+            { x: hall.entry.x, y: HALL_CUT_Y },
+            { x: hall.entry.x, y: hall.entry.mouthY + half },
+          ],
+        ]),
+    });
+
+    this.interactables.push(
+      ...hallwayInteractables(
+        hall,
+        (exhibit) => this.zoomInto(hall, exhibit),
+        () =>
+          this.ride(showShaft, [
+            [
+              { x: this.player.x, y: this.player.y },
+              { x: hall.wallX, y: exitY },
+              { x: hall.wallX, y: HALL_CUT_Y },
+            ],
+            // Pop up out of the pit and land just to its right.
+            [
+              { x: pit.x, y: SURFACE_CUT_Y },
+              { x: pit.x, y: SURFACE_GROUND_Y - 56 },
+              { x: pit.x + PIT_W / 2 + half + 12, y: SURFACE_GROUND_Y - half - 2 },
+            ],
+          ]),
+      ),
+    );
+  }
+
+  private isOpenAir = (x: number, y: number) =>
+    y < SURFACE_GROUND_Y || this.hallways.some((h) => contains(h.interior, x, y) || contains(h.exitAir, x, y));
+
+  private ride(showShaft: (on: boolean) => void, legs: Point[][]) {
+    showShaft(true);
+    this.locked = true;
+    this.promptText.setVisible(false);
+    this.player.setVelocity(0, 0);
+    travelThroughTunnel(this, this.player, legs, {
+      camera: this.sectionCam,
+      isOpenAir: this.isOpenAir,
+      onArrive: () => {
+        showShaft(false);
+        this.locked = false;
+      },
+    });
+  }
+
+  update(_time: number, delta: number) {
+    const camX = this.cameras.main.scrollX;
+    this.backdrops.forEach((b) => b.update(camX, delta));
+
+    // Read one-shot presses every frame so a stale press never fires later.
+    const ePressed = Phaser.Input.Keyboard.JustDown(this.keys.keyE);
+
+    updatePlayerMovement(this.player, this.keys, this.locked);
+    if (this.locked) {
+      this.promptText.setVisible(false);
+      return;
+    }
+    this.sectionCam.update(this.player.x, this.player.y);
+
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    const onGround = body.blocked.down || body.touching.down;
+    const bounds = this.player.getBounds();
+    const near = this.interactables.find(
+      (i) => (!i.needsGround || onGround) && Phaser.Geom.Intersects.RectangleToRectangle(bounds, i.sensor),
+    );
+
+    if (!near) {
+      this.promptText.setVisible(false);
+      return;
+    }
+    if (near.key === 'auto') {
+      near.run();
+      return;
+    }
+    this.promptText.setText(near.prompt).setPosition(near.promptX, near.promptY).setVisible(true);
+
+    const fire =
+      (near.key === 'e' && ePressed) ||
+      (near.key === 'right' && (this.keys.cursors.right.isDown || this.keys.keyD.isDown));
+    if (fire) near.run();
+  }
+
+  /** Camera flies into the exhibit's screen, then the details open. */
+  private zoomInto(hall: Hallway, exhibit: Exhibit) {
+    this.locked = true;
+    this.promptText.setVisible(false);
+    this.player.setVelocity(0, 0);
+    this.sectionCam.pause();
+    const cam = this.cameras.main;
+    const zoom = Math.min(SCREEN_W / (exhibit.screen.width + 48), SCREEN_H / (exhibit.screen.height + 48));
+    cam.pan(exhibit.screen.centerX, exhibit.screen.centerY, ZOOM_MS, 'Sine.easeInOut', true);
+    cam.zoomTo(zoom, ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+      if (progress === 1) {
+        gameEvents.emit(GameEvent.ProjectView, {
+          project: exhibit.project,
+          categoryTitle: hall.category.title,
+          accent: hall.theme.accent,
+        });
+      }
+    });
+  }
+
+  private zoomOut() {
+    const cam = this.cameras.main;
+    const s = SectionCamera.scrollFor(this.player.x, this.player.y);
+    cam.pan(s.x + SCREEN_W / 2, s.y + SCREEN_H / 2, ZOOM_MS, 'Sine.easeInOut', true);
+    cam.zoomTo(1, ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+      if (progress === 1) {
+        this.sectionCam.resume(this.player.x, this.player.y);
+        this.locked = false;
+      }
+    });
+  }
+}

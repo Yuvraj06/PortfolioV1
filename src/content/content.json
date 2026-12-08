@@ -1,9 +1,14 @@
 {
+  "site": {
+    "portfolio": "https://portfolio.yuvrajbakshi.com",
+    "liveProjects": "https://projects.yuvrajbakshi.com"
+  },
   "categories": [
     {
       "id": "robotics",
       "pipeId": "pipe1",
       "title": "Robotics",
+      "theme": "workshop",
       "projects": [
         {
           "title": "Placeholder Robotics Project 1",
@@ -25,6 +30,7 @@
       "id": "cs",
       "pipeId": "pipe2",
       "title": "Computer Science",
+      "theme": "server",
       "projects": [
         {
           "title": "Placeholder CS Project 1",
@@ -46,6 +52,7 @@
       "id": "gamedev",
       "pipeId": "pipe3",
       "title": "Game Dev",
+      "theme": "arcade",
       "projects": [
         {
           "title": "This Portfolio Itself",

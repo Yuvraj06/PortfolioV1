@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { JUMP_VELOCITY, MOVE_SPEED } from './constants';
-import { updateMarioAnimation } from './marioAssets';
+import { updatePlayerAnimation } from '../shared/player';
 
 export interface PlayerKeys {
   cursors: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -35,7 +35,9 @@ export function updatePlayerMovement(
 
   const left = keys.cursors.left.isDown || keys.keyA.isDown;
   const right = keys.cursors.right.isDown || keys.keyD.isDown;
-  const jump = keys.cursors.up.isDown || keys.keyW.isDown || keys.cursors.space.isDown;
+  // Up is deliberately not a jump key — it is how you ride a pipe back up, and
+  // the player lands standing on that pipe.
+  const jump = keys.keyW.isDown || keys.cursors.space.isDown;
 
   if (left) {
     player.setVelocityX(-MOVE_SPEED);
@@ -52,5 +54,5 @@ export function updatePlayerMovement(
     player.setVelocityY(JUMP_VELOCITY);
   }
 
-  updateMarioAnimation(player, onGround, left || right);
+  updatePlayerAnimation(player, onGround, left || right);
 }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from './constants';
-import { OverworldScene } from './scenes/OverworldScene';
+import { GAME_HEIGHT, GAME_WIDTH, GRAVITY_Y } from './constants';
+import { BootScene } from './scenes/BootScene';
+import { WorldScene } from './scenes/WorldScene';
 
 export function createGameConfig(parent: HTMLElement): Phaser.Types.Core.GameConfig {
   return {
@@ -8,11 +9,13 @@ export function createGameConfig(parent: HTMLElement): Phaser.Types.Core.GameCon
     parent,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
-    pixelArt: true,
+    // Painted art scales smoothly; the few pixel sprites opt into crisp filtering.
+    pixelArt: false,
+    antialias: true,
     physics: {
       default: 'arcade',
       arcade: {
-        gravity: { x: 0, y: 0 },
+        gravity: { x: 0, y: GRAVITY_Y },
         debug: false,
       },
     },
@@ -20,7 +23,7 @@ export function createGameConfig(parent: HTMLElement): Phaser.Types.Core.GameCon
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    backgroundColor: '#5c94fc',
-    scene: [OverworldScene],
+    backgroundColor: '#000000',
+    scene: [BootScene, WorldScene],
   };
 }

@@ -20,3 +20,291 @@ body,
 body {
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- title --- */
+/* 8-point spacing. The TV's glass is a see-through hole: the live game shows
+   through it, zoomed out by the same --tv-scale the TV uses, so Play can zoom
+   both together and land exactly on the game. */
+
+.title-root {
+  --tv-ease: cubic-bezier(0.37, 0, 0.63, 1); /* matches Phaser's Sine.easeInOut */
+  --cw: min(100vw, 200vh); /* width of the game canvas (2:1, fitted to the window) */
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  transition: opacity 300ms ease;
+}
+
+.title-root.is-done {
+  opacity: 0;
+}
+
+.crt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: content-box;
+  width: calc(var(--cw) * var(--tv-scale));
+  height: calc(var(--cw) * var(--tv-scale) / 2);
+  border: 24px solid #17181c;
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 200vmax #050608,
+    0 0 0 2px #000,
+    inset 0 0 0 2px #000;
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform var(--zoom-ms) var(--tv-ease);
+}
+
+.title-root.is-zooming .crt {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--tv-scale)));
+}
+
+.crt-screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.crt-screen.no-game {
+  background: radial-gradient(ellipse at 50% 45%, #15244a 0%, #0a1226 55%, #03050b 100%);
+}
+
+/* Darkens the live level behind the menu so the text stays readable. */
+.crt-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(4, 8, 20, 0.55) 0%, rgba(4, 8, 20, 0.75) 100%);
+}
+
+.crt-content {
+  animation: crt-flicker 6s infinite steps(1);
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+.crt-dim,
+.crt-content,
+.crt-scanlines,
+.crt-roll {
+  transition: opacity 400ms ease;
+}
+
+.title-root.is-zooming .crt-dim,
+.title-root.is-zooming .crt-content,
+.title-root.is-zooming .crt-scanlines,
+.title-root.is-zooming .crt-roll {
+  opacity: 0;
+}
+
+/* Power-on: two black shutters open from a bright line in the middle. */
+.crt-power {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #000;
+  animation: crt-shutter 650ms cubic-bezier(0.7, 0, 0.3, 1) 150ms both;
+  pointer-events: none;
+}
+
+.crt-power.top {
+  top: 0;
+  transform-origin: top;
+  box-shadow: 0 2px 8px rgba(220, 240, 255, 0.9);
+}
+
+.crt-power.bottom {
+  bottom: 0;
+  transform-origin: bottom;
+  box-shadow: 0 -2px 8px rgba(220, 240, 255, 0.9);
+}
+
+.title-logo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title-link {
+  display: block;
+  padding: 8px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+}
+
+.title-link:focus-visible {
+  outline: 2px solid #ffcf5a;
+  outline-offset: 2px;
+}
+
+.title-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.title-pointer {
+  width: 20px;
+  display: flex;
+}
+
+.title-note {
+  margin: 0;
+  max-width: 32ch;
+  text-align: center;
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8f97a8;
+}
+
+/* Chromatic aberration: red and cyan ghosts either side, jittering slightly. */
+.ca {
+  filter: drop-shadow(-3px 0 rgba(255, 40, 90, 0.75)) drop-shadow(3px 0 rgba(40, 220, 255, 0.7));
+  animation: ca-jitter 2.4s infinite steps(1);
+}
+
+.ca-soft {
+  filter: drop-shadow(-1.5px 0 rgba(255, 40, 90, 0.7)) drop-shadow(1.5px 0 rgba(40, 220, 255, 0.65));
+}
+
+.crt-scanlines,
+.crt-roll,
+.crt-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crt-scanlines {
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.28) 3px);
+}
+
+/* A faint bright band that drifts down the tube. */
+.crt-roll {
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.05) 50%, transparent);
+  height: 24%;
+  animation: crt-roll 7s linear infinite;
+}
+
+/* Curved glass: dark corners and a soft highlight. */
+.crt-glass {
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.07), transparent 40%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+}
+
+.blink {
+  animation: blink 1.1s steps(1) infinite;
+}
+
+
+@keyframes crt-shutter {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 0.96;
+  }
+  48% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.97;
+  }
+}
+
+@keyframes ca-jitter {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  91% {
+    transform: translate(1px, 0);
+  }
+  93% {
+    transform: translate(-1px, 0);
+  }
+  95% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes crt-roll {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(420%);
+  }
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-screen,
+  .crt-power,
+  .ca,
+  .crt-roll,
+  .blink {
+    animation: none;
+  }
+  .crt-power {
+    display: none;
+  }
+}

@@ -15,6 +15,8 @@ export interface Category {
   id: string;
   pipeId: string;
   title: string;
+  /** Look of this category's hallway: 'workshop' | 'server' | 'arcade'. */
+  theme?: string;
   projects: Project[];
 }
 
@@ -29,7 +31,16 @@ export interface AboutContent {
   contact: AboutContact;
 }
 
+/** Other sites the title screen links to. */
+export interface SiteLinks {
+  /** The regular (non-game) portfolio. */
+  portfolio: string;
+  /** Projects that are live online. */
+  liveProjects: string;
+}
+
 export interface PortfolioContent {
+  site: SiteLinks;
   categories: Category[];
   about: AboutContent;
 }

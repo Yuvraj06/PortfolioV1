@@ -1,0 +1,90 @@
+AI PROP PROMPTS — Mossy cave portfolio
+======================================
+
+HOW TO USE
+- Paste the STYLE line first, then the prop's prompt.
+- Generate on a transparent background. If the tool can't, use a plain
+  flat grey background (#3c3c46) and remove it afterwards.
+- Generate big (1024px or more). The game shrinks it down.
+- Side view only, one object per image, nothing cut off at the edges.
+- Save the files you like into assets/ai/ using the file name given below.
+  Tell me when they're in, and I'll run a matching pass (recolour to the
+  pack's palette, fade the base to black, scale to game size) and wire them in.
+
+STYLE (paste before every prompt)
+hand-painted 2D side-view game asset, thick dark outline, muted mossy greens and deep teal,
+soft glowing tips on leaves, shading fades to pure black at the base, cozy dark cave mood,
+clean shapes, no text, no letters, transparent background
+
+NEGATIVE (if the tool has a "negative prompt" box)
+text, letters, watermark, logo, photo, 3d render, realistic, pixel art, harsh lighting, busy background, cropped
+
+
+ROBOTICS ROOM
+-------------
+robotics-workbench.png    (shown about 220 x 120)
+  a sturdy wooden workbench overgrown with moss, a half-built robot arm with exposed gears
+  lying on it, small tools, a glowing teal power cell, vines hanging off the edge
+
+robotics-bot.png          (shown about 80 x 100)
+  a small friendly old robot sitting down, round head with one glowing eye, rusty metal body
+  covered in moss and tiny plants, legs folded, resting against nothing
+
+robotics-gears.png        (shown about 120 x 60)
+  a pile of large old brass gears half sunk into moss, a few ferns growing between them
+
+
+COMPUTER SCIENCE ROOM
+---------------------
+cs-monolith.png           (shown about 110 x 200)
+  a tall ancient stone monolith with thin glowing green circuit lines carved into it,
+  moss on the top and base, roots and cables wrapped around it like vines
+
+cs-tablet.png             (shown about 140 x 110)
+  a leaning stone tablet with faint glowing rows of abstract symbols (not real letters),
+  moss creeping over the corners, small glowing mushrooms at its foot
+
+cs-cables.png             (shown about 240 x 80)
+  thick old data cables lying on the ground like tree roots, overgrown with moss,
+  small green lights glowing along them
+
+
+GAME DEV ROOM
+-------------
+gamedev-arcade.png        (shown about 110 x 200)
+  an old upright arcade cabinet abandoned in a cave, screen glowing soft green,
+  moss and vines covering the top and sides, ferns growing at its base, no logos
+
+gamedev-controller.png    (shown about 90 x 60)
+  an oversized old game controller half buried in moss, buttons glowing softly,
+  a little plant growing out of it
+
+gamedev-cartridges.png    (shown about 120 x 70)
+  a small stack of old game cartridges leaning on a mossy rock, labels blank
+
+
+SURFACE (replaces the last pixel-art pieces)
+--------------------------------------------
+about-board.png           (shown about 480 x 300)
+  a wide wooden signboard on two posts, old planks with a large empty flat panel in the
+  middle for text, moss growing along the top edge and posts, small vines hanging down
+
+contact-stone.png         (shown about 48 x 48)
+  a floating square stone block with a glowing teal rune circle carved on the front,
+  moss on top, tiny roots hanging from the bottom
+
+end-lantern.png           (shown about 60 x 180)
+  a tall wooden post with a warm glowing lantern hanging from a hook at the top,
+  moss wrapped around the post, marks the end of the level
+
+icon-mail.png / icon-person.png / icon-scroll.png   (shown about 32 x 32 each)
+  a small glowing envelope / a small glowing person silhouette badge / a small glowing
+  rolled paper scroll, simple bold shapes, teal glow, dark outline
+
+
+OPTIONAL
+--------
+exhibit-tablet.png        (shown about 180 x 140)
+  a hanging stone frame with a large empty dark rectangular window in the middle,
+  hung from the ceiling by two thick vines, moss on the top edge
+  (a different look for the project screens, if you want to replace the moss frames)
