@@ -1,11 +1,19 @@
 import Phaser from 'phaser';
 import type { AboutContact } from '../../content/types';
 import { Depth, SCREEN_W, SURFACE_GROUND_Y } from '../../shared/layout';
-import { SPRITE_SCALE, SpriteKey } from '../../shared/sprites';
+import { addLight } from '../cave';
+import { SURFACE_ART } from '../../shared/mossyArt';
+import { SpriteKey } from '../../shared/sprites';
+import { caveText, TextColour } from '../../shared/fonts';
 
-const BLOCK = 16 * SPRITE_SCALE;
-/** Bottom of the blocks: low enough to bonk with a normal jump from the ground. */
-const BLOCK_Y = SURFACE_GROUND_Y - BLOCK * 4;
+const STONE = SURFACE_ART.stone;
+const LANTERN = SURFACE_ART.lantern;
+// Collision box: the stone itself, not the roots hanging under it.
+const BODY_W = Math.round(STONE.width * 0.86);
+const BODY_H = Math.round(STONE.height * 0.72);
+const BODY_TOP = Math.round(STONE.height * 0.05);
+/** Bottom of the stones' collision box: low enough to bonk with a normal jump. */
+const BLOCK_Y = SURFACE_GROUND_Y - 128;
 const HIT_COOLDOWN_MS = 700;
 /** Small delay so the pop-up plays before the link opens. */
 const OPEN_DELAY_MS = 260;
@@ -42,22 +50,11 @@ export function buildContact(scene: Phaser.Scene, screenX: number, contact: Abou
   ];
 
   scene.add
-    .text(screenX + SCREEN_W / 2, 92, 'Say hi', {
-      fontFamily: 'monospace',
-      fontSize: '28px',
-      fontStyle: 'bold',
-      color: '#e8fff2',
-      stroke: '#04100c',
-      strokeThickness: 5,
-    })
+    .text(screenX + SCREEN_W / 2, 92, 'Say hi', caveText(34, { title: true }))
     .setOrigin(0.5, 0)
     .setDepth(Depth.ui);
   scene.add
-    .text(screenX + SCREEN_W / 2, 136, 'Jump into a block to open it', {
-      fontFamily: 'monospace',
-      fontSize: '14px',
-      color: '#c8e8d8', stroke: '#04100c', strokeThickness: 3,
-    })
+    .text(screenX + SCREEN_W / 2, 136, 'Jump into a stone to open it', caveText(16))
     .setOrigin(0.5, 0)
     .setDepth(Depth.ui);
 
@@ -66,30 +63,32 @@ export function buildContact(scene: Phaser.Scene, screenX: number, contact: Abou
   const lastHit = new Map<Phaser.GameObjects.GameObject, number>();
 
   links.forEach((link, i) => {
-    const block = group.create(xs[i], BLOCK_Y - BLOCK / 2, SpriteKey.qblock) as Phaser.Physics.Arcade.Sprite;
-    block.setScale(SPRITE_SCALE).refreshBody().setDepth(Depth.block);
+    const top = BLOCK_Y - BODY_H - BODY_TOP;
+    const block = group.create(xs[i], top + STONE.height / 2, SpriteKey.stone) as Phaser.Physics.Arcade.Sprite;
+    block.setDepth(Depth.block);
+    (block.body as Phaser.Physics.Arcade.StaticBody)
+      .setSize(BODY_W, BODY_H, false)
+      .setOffset((STONE.width - BODY_W) / 2, BODY_TOP);
+    if (STONE.glow) {
+      addLight(scene, xs[i] - STONE.width / 2 + STONE.glow[0] * STONE.width, top + STONE.glow[1] * STONE.height, 0.6, 1800, STONE.glowColor);
+    }
     block.setData('link', link);
     scene.add
-      .text(xs[i], BLOCK_Y - BLOCK - 10, link.label, {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#c8e8d8', stroke: '#04100c', strokeThickness: 3,
-      })
+      .text(xs[i], BLOCK_Y - BODY_H - BODY_TOP - 10, link.label, caveText(15, { bold: true, color: TextColour.title }))
       .setOrigin(0.5, 1)
       .setDepth(Depth.ui);
   });
 
-  // Flag marks the end of the level.
+  // Lantern post marks the end of the level.
   const flagX = screenX + SCREEN_W - 120;
-  const flag = scene.add.image(flagX, SURFACE_GROUND_Y, SpriteKey.flagpole).setOrigin(0.5, 1).setScale(SPRITE_SCALE).setDepth(Depth.behindGround);
+  const flag = scene.add.image(flagX, SURFACE_GROUND_Y + 10, SpriteKey.lantern).setOrigin(0.5, 1).setDepth(Depth.behindGround);
+  if (LANTERN.glow) {
+    const lx = flagX - LANTERN.width / 2 + LANTERN.glow[0] * LANTERN.width;
+    const ly = SURFACE_GROUND_Y + 10 - LANTERN.height + LANTERN.glow[1] * LANTERN.height;
+    addLight(scene, lx, ly, 0.9, 2600, LANTERN.glowColor);
+  }
   scene.add
-    .text(flagX - 24, SURFACE_GROUND_Y - flag.displayHeight - 8, 'Thanks for playing!', {
-      fontFamily: 'monospace',
-      fontSize: '14px',
-      fontStyle: 'bold',
-      color: '#c8e8d8', stroke: '#04100c', strokeThickness: 3,
-    })
+    .text(flagX - 24, SURFACE_GROUND_Y - flag.displayHeight - 8, 'Thanks for playing!', caveText(16, { bold: true, color: TextColour.title }))
     .setOrigin(0.5, 1)
     .setDepth(Depth.ui);
 
@@ -111,8 +110,7 @@ function hit(scene: Phaser.Scene, block: Phaser.Physics.Arcade.Sprite, link: Con
   scene.tweens.add({ targets: block, y: block.y - 10, duration: 80, yoyo: true, ease: 'Quad.easeOut' });
 
   const icon = scene.add
-    .image(block.x, block.y - BLOCK / 2, link.icon)
-    .setScale(SPRITE_SCALE)
+    .image(block.x, block.y - STONE.height / 2 + 6, link.icon)
     .setOrigin(0.5, 1)
     .setDepth(Depth.block - 0.5);
   scene.tweens.add({

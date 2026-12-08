@@ -3,15 +3,15 @@ import Phaser from 'phaser';
 /**
  * Shared bus between the Phaser world and the React UI.
  * - Start: React → game, the title screen's Play was chosen.
- * - ProjectView: game → React, open the details panel for a project.
- * - ModalClosed: React → game, the panel closed; zoom back out.
+ * - ProjectView: game → React, the project now shown on a zoomed-in screen
+ *   (or null when zoomed back out). React mirrors it in a screen-reader-only
+ *   region; everything visible happens on the in-game screen itself.
  */
 export const gameEvents = new Phaser.Events.EventEmitter();
 
 export const GameEvent = {
   Start: 'start',
   ProjectView: 'projectView',
-  ModalClosed: 'modalClosed',
 } as const;
 
 /** Lets the world know Play was already chosen if it is (re)created afterwards. */

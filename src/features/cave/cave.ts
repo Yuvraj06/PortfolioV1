@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Depth, SCREEN_W, type Rect } from '../../shared/layout';
 import { BAND_W, MID_MOUNDS, MID_TRUNKS, PLANT_SHEETS, type PlantKey } from '../../shared/mossyArt';
 import { PROP_KEYS, SpriteKey } from '../../shared/sprites';
-import { solidRect } from '../../shared/solid';
+import { fadeRect, solidRect } from '../../shared/solid';
 
 /** The moss strip's leaves rise this far above the walkable line. */
 const MOSS_RISE = 18;
@@ -204,7 +204,10 @@ function addAnchoredPlants(scene: Phaser.Scene, rect: Rect, anchors: [number, nu
 /** Mossy floor edge from x0 to x1, solid black underneath; the walkable line is groundY. */
 export function drawMossFloor(scene: Phaser.Scene, x0: number, x1: number, groundY: number) {
   if (x1 <= x0) return;
-  solidRect(scene, x0, groundY + 30, x1 - x0, 64, 0x000000).setDepth(Depth.shell - 0.5);
+  // The ground fades smoothly into solid black below, instead of meeting a
+  // hard-edged black block.
+  solidRect(scene, x0, groundY + 46, x1 - x0, 64, 0x000000).setDepth(Depth.shell - 0.5);
+  fadeRect(scene, x0, groundY + 6, x1 - x0, 42, 0x000000).setDepth(Depth.shell + 0.1);
   scene.add
     .tileSprite(x0, groundY - MOSS_RISE, x1 - x0, 64, SpriteKey.mossTop)
     .setOrigin(0)
@@ -313,22 +316,28 @@ function addGlow(scene: Phaser.Scene, flower: Phaser.GameObjects.Sprite, rng: Ph
   const fx = flower.flipX ? 1 - FLOWER_HEAD.x : FLOWER_HEAD.x;
   const x = flower.x + (fx - 0.5) * flower.displayWidth;
   const y = flower.y - (1 - FLOWER_HEAD.y) * flower.displayHeight;
-  const glow = scene.add
+  addLight(scene, x, y, 1.1, rng.between(1600, 2400));
+}
+
+/** A soft cyan light that breathes in and out. Used on glowing flowers, eyes, lanterns. */
+export function addLight(scene: Phaser.Scene, x: number, y: number, scale: number, period = 2000, tint = 0x8fefff) {
+  const light = scene.add
     .image(x, y, SpriteKey.glow)
-    .setTint(0x8fefff)
+    .setTint(tint)
     .setBlendMode(Phaser.BlendModes.ADD)
-    .setScale(1.1)
+    .setScale(scale)
     .setAlpha(0.35)
     .setDepth(Depth.behindGround + 0.1);
   scene.tweens.add({
-    targets: glow,
+    targets: light,
     alpha: 0.65,
-    scale: 1.35,
-    duration: rng.between(1600, 2400),
+    scale: scale * 1.22,
+    duration: period,
     yoyo: true,
     repeat: -1,
     ease: 'Sine.easeInOut',
   });
+  return light;
 }
 
 /**

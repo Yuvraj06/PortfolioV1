@@ -1,19 +1,34 @@
 import Phaser from 'phaser';
-import { SPRITE_SCALE, SpriteKey } from './sprites';
+import { WIZARD } from './mossyArt';
+import { SpriteKey } from './sprites';
 
-// Frame order in public/sprites/player/player.png.
-const IDLE = 0;
-const WALK_FRAMES = [1, 2, 3];
-const JUMP = 4;
-const WALK_ANIM = 'player-walk';
+/**
+ * The player is the BlueWizard from the Mossy Cavern pack: one sheet with
+ * idle, walk and jump (see tools/build_mossy.py), shown at 1x.
+ */
+const ANIM = { idle: 'wizard-idle', walk: 'wizard-walk', jump: 'wizard-jump' } as const;
+
+/** From the sprite's centre down to its feet. Travel end points use this to land on the ground. */
+export const PLAYER_HALF_H = WIZARD.frameHeight / 2;
+/** Pose held while riding a tunnel: mid-jump, robe tucked. */
+export const PLAYER_TRAVEL_FRAME = WIZARD.anims.jump.start + 4;
+
+// Collision box: narrower than the art (hat brim and robe flare stick out)
+// and level with the feet.
+const BODY_W = 18;
+const BODY_H = 44;
 
 export function registerPlayerAnimations(scene: Phaser.Scene) {
-  if (scene.anims.exists(WALK_ANIM)) return;
-  scene.anims.create({
-    key: WALK_ANIM,
-    frames: scene.anims.generateFrameNumbers(SpriteKey.player, { frames: WALK_FRAMES }),
-    frameRate: 8,
-    repeat: -1,
+  (Object.keys(ANIM) as (keyof typeof ANIM)[]).forEach((name) => {
+    if (scene.anims.exists(ANIM[name])) return;
+    const range = WIZARD.anims[name];
+    scene.anims.create({
+      key: ANIM[name],
+      frames: scene.anims.generateFrameNumbers(SpriteKey.player, { start: range.start, end: range.end }),
+      frameRate: range.fps,
+      // The jump plays once and holds its last frame until landing.
+      repeat: name === 'jump' ? 0 : -1,
+    });
   });
 }
 
@@ -25,22 +40,25 @@ export function createPlayer(
   ground: Phaser.Physics.Arcade.StaticGroup,
 ) {
   registerPlayerAnimations(scene);
-  const player = scene.physics.add.sprite(x, y, SpriteKey.player, IDLE);
-  player.setScale(SPRITE_SCALE);
+  const player = scene.physics.add.sprite(x, y, SpriteKey.player, WIZARD.anims.idle.start);
+  (player.body as Phaser.Physics.Arcade.Body)
+    .setSize(BODY_W, BODY_H)
+    .setOffset((WIZARD.frameWidth - BODY_W) / 2, WIZARD.frameHeight - BODY_H);
   player.setCollideWorldBounds(true);
+  player.play(ANIM.idle);
   scene.physics.add.collider(player, ground);
   return player;
 }
 
-/** Swaps the visible pose based on movement state. */
+/** Swaps the animation based on movement state. */
 export function updatePlayerAnimation(player: Phaser.Physics.Arcade.Sprite, onGround: boolean, moving: boolean) {
+  const current = player.anims.currentAnim?.key;
   if (!onGround) {
-    player.anims.stop();
-    player.setFrame(JUMP);
+    // Start the jump once per time in the air, then let it hold its last frame.
+    if (current !== ANIM.jump) player.play(ANIM.jump);
   } else if (moving) {
-    player.anims.play(WALK_ANIM, true);
-  } else {
-    player.anims.stop();
-    player.setFrame(IDLE);
+    if (current !== ANIM.walk || !player.anims.isPlaying) player.play(ANIM.walk);
+  } else if (current !== ANIM.idle || !player.anims.isPlaying) {
+    player.play(ANIM.idle);
   }
 }

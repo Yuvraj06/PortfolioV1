@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { loadAllSprites, applyPixelFilter } from '../../shared/sprites';
+import { loadAllSprites } from '../../shared/sprites';
 import { generatePlaceholderTextures } from '../placeholderTextures';
 import { content } from '../../content/loadContent';
 import { projectImageKey } from '../../features/hallway';
+import { loadFonts } from '../../shared/fonts';
 
 /** Loads every asset once, then hands off to the world. */
 export class BootScene extends Phaser.Scene {
@@ -21,7 +22,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
-    applyPixelFilter(this);
-    this.scene.start('World');
+    // Text is drawn once into textures, so the fonts must be ready first.
+    loadFonts().then(() => this.scene.start('World'));
   }
 }

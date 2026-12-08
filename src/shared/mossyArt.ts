@@ -22,5 +22,20 @@ export type PlantKey = keyof typeof PLANT_SHEETS;
 /** Shapes painted into the bands, as [x, width, top y] in band pixels. Plants grow on and beside them. */
 export const MID_MOUNDS: [number, number, number][] = [[45, 255, 227], [356, 299, 270], [506, 284, 274], [803, 447, 235], [1081, 164, 277], [1358, 217, 279], [1537, 280, 210], [1685, 569, 231]];
 export const MID_TRUNKS: [number, number, number][] = [[73, 75, 166], [836, 91, 110], [990, 80, 148], [1605, 67, 195]];
+/** The BlueWizard player sheet: frame size and each animation's frame range. */
+export const WIZARD = { frameWidth: 32, frameHeight: 56, anims: { idle: { start: 0, end: 19, fps: 20 }, walk: { start: 20, end: 39, fps: 24 }, jump: { start: 40, end: 47, fps: 20 } } } as const;
+/** Themed room props (AI-made, matched to the pack): size and where their glow sits (0-1), if any. */
+export const ROOM_PROPS: Record<string, { key: string; width: number; height: number; glow: [number, number] | null; glowColor: number }[]> = {
+  arcade: [{ key: 'cabinet', width: 84, height: 150, glow: [0.502, 0.415], glowColor: 8781720 }, { key: 'cartridges', width: 108, height: 64, glow: null, glowColor: 0 }, { key: 'controller', width: 93, height: 60, glow: [0.582, 0.44], glowColor: 9764815 }],
+  server: [{ key: 'monolith', width: 80, height: 170, glow: [0.552, 0.446], glowColor: 10158005 }, { key: 'tablet', width: 125, height: 100, glow: [0.479, 0.562], glowColor: 10813371 }, { key: 'cables', width: 135, height: 44, glow: [0.532, 0.528], glowColor: 11796431 }],
+  workshop: [{ key: 'workbench', width: 201, height: 110, glow: [0.778, 0.474], glowColor: 8650703 }, { key: 'bot', width: 79, height: 86, glow: [0.633, 0.397], glowColor: 10289142 }, { key: 'gears', width: 148, height: 70, glow: null, glowColor: 0 }],
+};
+/** Painted surface pieces (AI-made): sizes, the board's text area, the frame's window and glow points, all as 0-1 fractions. */
+export const SURFACE_ART = {
+  board: { width: 520, height: 345, text: [0.069, 0.093, 0.938, 0.786] },
+  stone: { width: 60, height: 58, glow: [0.499, 0.489], glowColor: 9109483 },
+  lantern: { width: 58, height: 170, glow: [0.683, 0.357], glowColor: 16765529 },
+  frame: { width: 200, height: 147, window: [0.135, 0.444, 0.868, 0.869] },
+} as const;
 /** Width the parallax bands repeat at. */
 export const BAND_W = 1920;

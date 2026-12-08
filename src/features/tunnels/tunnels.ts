@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Depth, SCREEN_H, SCREEN_W, SURFACE_GROUND_Y, WORLD_H } from '../../shared/layout';
+import { PLAYER_TRAVEL_FRAME } from '../../shared/player';
 import { SectionCamera } from '../../shared/sectionCamera';
 import { SpriteKey } from '../../shared/sprites';
 import { solidRect } from '../../shared/solid';
@@ -11,7 +12,8 @@ export interface Point {
 
 /** Width of the tunnel art, and how often its pattern repeats. */
 export const TUNNEL_W = 128;
-const TUNNEL_BG = 0x0e2822;
+/** Colour inside the tunnel art. */
+export const TUNNEL_BG = 0x0e2822;
 /** Pixels per second at full speed. Fast on purpose: the ride is a quick whoosh. */
 const TRAVEL_SPEED = 1100;
 const MIN_TRAVEL_MS = 650;
@@ -102,7 +104,7 @@ export function travelThroughTunnel(
   const body = player.body as Phaser.Physics.Arcade.Body;
   body.enable = false;
   player.anims.stop();
-  player.setFrame(4);
+  player.setFrame(PLAYER_TRAVEL_FRAME);
   opts.camera.pause();
 
   const parts = legs.map(toLeg);

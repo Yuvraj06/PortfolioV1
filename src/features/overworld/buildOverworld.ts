@@ -3,14 +3,16 @@ import type { Category } from '../../content/types';
 import { buildCaveBackdrop, dressFloor, drawMossFloor, drawPitLips, type CaveBackdrop } from '../cave';
 import { TUNNEL_W } from '../tunnels';
 import { Depth, SCREEN_H, SCREEN_W, SURFACE_GROUND_Y } from '../../shared/layout';
-import { SPRITE_SCALE, SpriteKey } from '../../shared/sprites';
-import { solidRect } from '../../shared/solid';
+import { SURFACE_ART } from '../../shared/mossyArt';
+import { SpriteKey } from '../../shared/sprites';
+import { PLAYER_HALF_H } from '../../shared/player';
+import { caveText, TextColour } from '../../shared/fonts';
 
 /** Width of the hole in the floor. The player is 32 wide, so they fall in easily. */
 export const PIT_W = 96;
 const GROUND_SOLID_H = 64;
 
-export const PLAYER_START = { x: 120, y: SURFACE_GROUND_Y - 24 };
+export const PLAYER_START = { x: 120, y: SURFACE_GROUND_Y - PLAYER_HALF_H };
 
 export interface SurfacePit {
   index: number;
@@ -79,21 +81,8 @@ function pitX(i: number, n: number) {
   return Math.round(SCREEN_W + SCREEN_W / 2 + (i - (n - 1) / 2) * gap);
 }
 
-const TITLE_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
-  fontFamily: 'monospace',
-  fontSize: '20px',
-  fontStyle: 'bold',
-  color: '#e8fff2',
-  stroke: '#04100c',
-  strokeThickness: 4,
-};
-const NOTE_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
-  fontFamily: 'monospace',
-  fontSize: '13px',
-  color: '#a8d8c0',
-  stroke: '#04100c',
-  strokeThickness: 3,
-};
+const TITLE_STYLE = caveText(24, { title: true });
+const NOTE_STYLE = caveText(15);
 
 function labelPit(scene: Phaser.Scene, pit: SurfacePit) {
   const n = pit.category.projects.length;
@@ -107,33 +96,25 @@ function labelPit(scene: Phaser.Scene, pit: SurfacePit) {
 function buildStartScreen(scene: Phaser.Scene, bio: string) {
   scene.add.text(24, 20, 'Arrows / A-D  move    Space / W  jump    E  interact', NOTE_STYLE).setDepth(Depth.ui);
 
-  // About me board, drawn with a 9-slice so it can be any size.
-  const boardX = 400;
-  const boardY = 92;
-  const boardW = 480;
-  const boardH = 232;
+  // About me: the painted notice board, legs tucked behind the moss edge.
+  const board = SURFACE_ART.board;
+  const boardX = 640;
+  const boardTop = SURFACE_GROUND_Y + 10 - board.height;
+  const boardLeft = boardX - board.width / 2;
+  scene.add.image(boardX, SURFACE_GROUND_Y + 10, SpriteKey.board).setOrigin(0.5, 1).setDepth(Depth.behindGround);
+  // Text sits on the planks, below the moss hanging off the top edge.
+  const [tx0, ty0, tx1] = board.text;
+  const textLeft = boardLeft + (tx0 + 0.04) * board.width;
+  const textTop = boardTop + (ty0 + 0.1) * board.height;
+  const textWidth = (tx1 - tx0 - 0.08) * board.width;
   scene.add
-    .nineslice(boardX, boardY, SpriteKey.board, undefined, boardW / SPRITE_SCALE, boardH / SPRITE_SCALE, 8, 8, 8, 8)
-    .setOrigin(0)
-    .setScale(SPRITE_SCALE)
-    .setDepth(Depth.exhibit);
-  [boardX + 72, boardX + boardW - 72].forEach((x) =>
-    solidRect(scene, x - 6, boardY + boardH, 12, SURFACE_GROUND_Y - boardY - boardH, 0x3a2a1a).setDepth(Depth.behindGround),
-  );
+    .text(textLeft, textTop, 'About me', caveText(24, { title: true, color: TextColour.onWood }))
+    .setDepth(Depth.behindGround + 0.5);
   scene.add
-    .text(boardX + 32, boardY + 32, 'About me', { fontFamily: 'monospace', fontSize: '20px', fontStyle: 'bold', color: '#3b2412' })
-    .setDepth(Depth.exhibit + 0.5);
+    .text(textLeft, textTop + 38, bio, caveText(16, { color: TextColour.onWood, wrap: textWidth, lineSpacing: 2 }))
+    .setDepth(Depth.behindGround + 0.5);
   scene.add
-    .text(boardX + 32, boardY + 68, bio, {
-      fontFamily: 'monospace',
-      fontSize: '14px',
-      color: '#3b2412',
-      wordWrap: { width: boardW - 64 },
-      lineSpacing: 4,
-    })
-    .setDepth(Depth.exhibit + 0.5);
-  scene.add
-    .text(SCREEN_W - 24, SURFACE_GROUND_Y - 24, 'Projects →', { ...TITLE_STYLE, fontSize: '14px' })
+    .text(SCREEN_W - 24, SURFACE_GROUND_Y - 24, 'Projects →', caveText(17, { title: true }))
     .setOrigin(1, 1)
     .setDepth(Depth.ui);
 }

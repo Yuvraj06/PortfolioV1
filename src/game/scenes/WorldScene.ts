@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { content } from '../../content/loadContent';
 import { registerPlantAnims, type CaveBackdrop } from '../../features/cave';
 import { buildContact } from '../../features/contact';
-import { buildHallway, hallwayInteractables, hallwayWidth, type Exhibit, type Hallway } from '../../features/hallway';
+import { buildHallway, hallwayInteractables, hallwayWidth, openLink, type Exhibit, type Hallway } from '../../features/hallway';
 import { buildOverworld, PIT_W, PLAYER_START, type SurfacePit } from '../../features/overworld';
-import { drawEarth, drawTunnel, travelThroughTunnel, type Point } from '../../features/tunnels';
+import { drawEarth, drawTunnel, travelThroughTunnel, TUNNEL_BG, TUNNEL_W, type Point } from '../../features/tunnels';
 import type { Interactable } from '../../shared/interactable';
 import {
   contains,
@@ -19,12 +19,14 @@ import {
   SURFACE_SHAFT_END,
   WORLD_H,
 } from '../../shared/layout';
-import { createPlayer } from '../../shared/player';
+import { createPlayer, PLAYER_HALF_H } from '../../shared/player';
 import { SectionCamera } from '../../shared/sectionCamera';
-import { PLAYER_FRAME, SPRITE_SCALE, SpriteKey } from '../../shared/sprites';
+import { SpriteKey } from '../../shared/sprites';
 import { GameEvent, gameEvents, gameState, TITLE_ZOOM, TITLE_ZOOM_MS } from '../gameEvents';
 import { SOLID_KEY } from '../placeholderTextures';
 import { createPlayerKeys, updatePlayerMovement, type PlayerKeys } from '../playerControls';
+import { caveText, TextColour } from '../../shared/fonts';
+import { fadeRect } from '../../shared/solid';
 
 const ZOOM_MS = 450;
 
@@ -43,6 +45,8 @@ export class WorldScene extends Phaser.Scene {
   private backdrops: CaveBackdrop[] = [];
   private promptText!: Phaser.GameObjects.Text;
   private locked = true;
+  /** The exhibit currently zoomed into, once its details are showing. */
+  private viewing: { hall: Hallway; exhibit: Exhibit } | null = null;
 
   constructor() {
     super('World');
@@ -97,13 +101,14 @@ export class WorldScene extends Phaser.Scene {
 
     this.keys = createPlayerKeys(this.input);
     this.promptText = this.add
-      .text(0, 0, '', { fontFamily: 'monospace', fontSize: '14px', color: '#e8fff2', stroke: '#04100c', strokeThickness: 3 })
+      .text(0, 0, '', caveText(16, { bold: true, color: TextColour.title }))
       .setOrigin(0.5, 1)
       .setDepth(Depth.ui)
       .setVisible(false);
 
-    gameEvents.removeAllListeners(GameEvent.ModalClosed);
-    gameEvents.on(GameEvent.ModalClosed, () => this.zoomOut());
+    // While zoomed into a screen: E or Esc closes it, 1-9 open its links.
+    // Handled on the key event itself so opening a tab counts as a user action.
+    this.input.keyboard!.on('keydown', (e: KeyboardEvent) => this.onViewingKey(e));
     gameEvents.removeAllListeners(GameEvent.Start);
     gameEvents.on(GameEvent.Start, () => this.zoomIntoGame());
   }
@@ -142,12 +147,23 @@ export class WorldScene extends Phaser.Scene {
    * (see layout.ts).
    */
   private connect(pit: SurfacePit, hall: Hallway) {
-    const half = (PLAYER_FRAME.height * SPRITE_SCALE) / 2;
+    const half = PLAYER_HALF_H;
 
     // The pit's top stays visible (you can see into it). The deeper part only
     // shows while it's being ridden: pits sit close together, and the
     // neighbours would otherwise appear in the cut view.
     drawTunnel(this, [{ x: pit.x, y: SURFACE_GROUND_Y }, { x: pit.x, y: NETWORK_TOP }], SURFACE_CUT_Y);
+    // Soften the pit: a round shadow where the fog meets the tunnel (no hard
+    // line, no straight sides), and the bottom of the opening fades into the
+    // same black as the ground either side.
+    this.add
+      .image(pit.x, SURFACE_GROUND_Y + 4, SpriteKey.glow)
+      .setDisplaySize(PIT_W + 90, 90)
+      .setTint(TUNNEL_BG)
+      .setDepth(Depth.tunnel - 0.5);
+    fadeRect(this, pit.x - TUNNEL_W / 2 - 20, SURFACE_GROUND_Y + 14, TUNNEL_W + 40, NETWORK_TOP - SURFACE_GROUND_Y - 14, 0x000000)
+      .setAlpha(0.9)
+      .setDepth(Depth.tunnel + 0.5);
     const shaft = drawTunnel(this, [{ x: pit.x, y: NETWORK_TOP }, { x: pit.x, y: SURFACE_SHAFT_END }], SURFACE_CUT_Y);
     const showShaft = (on: boolean) => shaft.forEach((part) => part.setVisible(on));
     showShaft(false);
@@ -255,7 +271,7 @@ export class WorldScene extends Phaser.Scene {
     if (fire) near.run();
   }
 
-  /** Camera flies into the exhibit's screen, then the details open. */
+  /** Camera flies into the exhibit's screen, then the screen switches to the project's details. */
   private zoomInto(hall: Hallway, exhibit: Exhibit) {
     this.locked = true;
     this.promptText.setVisible(false);
@@ -266,13 +282,26 @@ export class WorldScene extends Phaser.Scene {
     cam.pan(exhibit.screen.centerX, exhibit.screen.centerY, ZOOM_MS, 'Sine.easeInOut', true);
     cam.zoomTo(zoom, ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
       if (progress === 1) {
-        gameEvents.emit(GameEvent.ProjectView, {
-          project: exhibit.project,
-          categoryTitle: hall.category.title,
-          accent: hall.theme.accent,
-        });
+        exhibit.display.showDetails();
+        this.viewing = { hall, exhibit };
+        gameEvents.emit(GameEvent.ProjectView, { project: exhibit.project, categoryTitle: hall.category.title });
       }
     });
+  }
+
+  private onViewingKey(e: KeyboardEvent) {
+    if (!this.viewing) return;
+    const { exhibit } = this.viewing;
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'e') {
+      this.viewing = null;
+      exhibit.display.showPreview();
+      gameEvents.emit(GameEvent.ProjectView, null);
+      this.zoomOut();
+      return;
+    }
+    const n = Number(e.key);
+    const link = Number.isInteger(n) && n >= 1 ? exhibit.display.links[n - 1] : undefined;
+    if (link) openLink(link.url);
   }
 
   private zoomOut() {

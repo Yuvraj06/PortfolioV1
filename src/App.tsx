@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PhaserGame } from './game/PhaserGame';
 import { GameEvent, gameEvents, startGame } from './game/gameEvents';
-import { ProjectModal } from './components/ProjectModal';
+import { projectLinks } from './features/hallway';
 import { TitleScreen } from './features/title';
 import { content } from './content/loadContent';
 import type { Project } from './content/types';
+import { FONT_BODY } from './shared/fonts';
 
 interface ProjectViewPayload {
   project: Project;
   categoryTitle: string;
-  accent?: string;
 }
 
 /** The game needs a keyboard and a reasonably wide screen. */
@@ -23,7 +23,7 @@ function App() {
   const [activeView, setActiveView] = useState<ProjectViewPayload | null>(null);
 
   useEffect(() => {
-    const onProjectView = (payload: ProjectViewPayload) => setActiveView(payload);
+    const onProjectView = (payload: ProjectViewPayload | null) => setActiveView(payload);
     gameEvents.on(GameEvent.ProjectView, onProjectView);
     return () => {
       gameEvents.off(GameEvent.ProjectView, onProjectView);
@@ -31,11 +31,6 @@ function App() {
   }, []);
 
   const handlePlay = useCallback(() => setPlaying(true), []);
-
-  const closeModal = () => {
-    setActiveView(null);
-    gameEvents.emit(GameEvent.ModalClosed);
-  };
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -53,8 +48,8 @@ function App() {
             padding: '8px 16px',
             background: 'rgba(0, 0, 0, 0.7)',
             color: '#fff',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-            fontSize: 13,
+            fontFamily: FONT_BODY,
+            fontSize: 15,
             textDecoration: 'none',
             borderRadius: 4,
             border: '1px solid rgba(255, 255, 255, 0.3)',
@@ -63,14 +58,24 @@ function App() {
           Skip to full portfolio →
         </a>
       )}
-      {activeView && (
-        <ProjectModal
-          project={activeView.project}
-          categoryTitle={activeView.categoryTitle}
-          accent={activeView.accent}
-          onClose={closeModal}
-        />
-      )}
+      {/* The details show on the in-game screen; this mirrors them for screen readers only. */}
+      <div aria-live="polite" className="sr-only">
+        {activeView && (
+          <>
+            <h2>
+              {activeView.categoryTitle}: {activeView.project.title}
+            </h2>
+            <p>{activeView.project.description}</p>
+            {activeView.project.techStack.length > 0 && <p>Built with {activeView.project.techStack.join(', ')}.</p>}
+            {projectLinks(activeView.project).map((l, i) => (
+              <p key={l.url}>
+                Press {i + 1} for {l.label}.
+              </p>
+            ))}
+            <p>Press E or Escape to close.</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

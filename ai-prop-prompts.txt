@@ -1,5 +1,6 @@
 AI PROP PROMPTS — Mossy cave portfolio
 ======================================
+Status: all done and in the game (2026-12-08). Kept for making more.
 
 HOW TO USE
 - Paste the STYLE line first, then the prop's prompt.

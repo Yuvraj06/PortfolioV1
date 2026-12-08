@@ -148,13 +148,6 @@ tv.alpha_composite(right_wall, (84, 0))
 save(tv, 'tunnel-v.png')
 save(tv.rotate(90, expand=True), 'tunnel-h.png')
 
-# Exhibit frame: nine-slice of the moss block, 5x4 tiles, saved at 3x for the zoom-in.
-cols, rows = [0, 1, 2, 3, 5], [0, 1, 2, 5]
-frame = Image.new('RGBA', (len(cols) * 256, len(rows) * 256), (0, 0, 0, 0))
-for j, r in enumerate(rows):
-    for i, c in enumerate(cols):
-        frame.alpha_composite(tiles.crop((c * 256, r * 256, c * 256 + 256, r * 256 + 256)), (i * 256, j * 256))
-save(frame.resize((480, 384), Image.LANCZOS), 'exhibit-frame.png')  # shown at 160x128
 
 # ---------------------------------------------------------------- props
 # Floor props sit behind the moss edge, so their bases get hidden by it.
@@ -166,7 +159,13 @@ for i, im in enumerate(plants):
     save(tint(scaled(im, h=52), *mint), f'props/plant-{i}.png')
 for i, im in enumerate(tufts):
     save(tint(scaled(im, h=40), *mint), f'props/tuft-{i}.png')
-save(scaled(trunks[3], h=120), 'props/post.png')
+
+# Corner covers for the rooms: big leafy clumps for where walls meet the floor,
+# long hanging moss for where they meet the ceiling.
+for i, im in enumerate([floating[3], floating[5]]):
+    save(scaled(im, h=150), f'props/clump-{i}.png')
+for i, im in enumerate([hanging[6], hanging[7]]):
+    save(scaled(im, h=200), f'props/hang-{i}.png')
 
 # Ground-front mounds: black domes with moss rims, set just below the walkable
 # line in front of everything for a second, lower ground layer.
@@ -328,6 +327,194 @@ for key, folder, height, step in PLANTS:
     save(sheet_im.quantize(256, method=Image.Quantize.FASTOCTREE), f'plants/{key}.png')
     entries.append((key, fw, fh, len(frames), round(SOURCE_FPS / step)))
 
+
+
+# ---------------------------------------------------------------- player (BlueWizard)
+# Idle, walk and jump in one sheet, all frames cropped to the same box (the
+# area the wizard covers across every frame) so the feet never jump around.
+WIZ_SRC = os.path.join(ROOT, 'assets', 'BlueWizard')
+WIZ_H = 56
+wiz_anims = [('idle', '2BlueWizardIdle', 20), ('walk', '2BlueWizardWalk', 24), ('jump', '2BlueWizardJump', 20)]
+wiz_frames, wiz_ranges = [], []
+for name, folder, fps in wiz_anims:
+    files = sorted(f for f in os.listdir(os.path.join(WIZ_SRC, folder)) if f.endswith('.png'))
+    start = len(wiz_frames)
+    wiz_frames += [Image.open(os.path.join(WIZ_SRC, folder, f)).convert('RGBA') for f in files]
+    wiz_ranges.append((name, start, len(wiz_frames) - 1, fps))
+box = wiz_frames[0].getbbox()
+for fr in wiz_frames[1:]:
+    b = fr.getbbox()
+    box = (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+k = WIZ_H / (box[3] - box[1])
+wfw = round((box[2] - box[0]) * k)
+cols = 10
+rows = (len(wiz_frames) + cols - 1) // cols
+wiz = Image.new('RGBA', (cols * wfw, rows * WIZ_H), (0, 0, 0, 0))
+for i, fr in enumerate(wiz_frames):
+    wiz.alpha_composite(fr.crop(box).resize((wfw, WIZ_H), Image.LANCZOS), ((i % cols) * wfw, (i // cols) * WIZ_H))
+save(wiz, 'wizard.png')
+
+# ---------------------------------------------------------------- themed room props
+# AI-made props, one folder per room theme in assets/. Each goes through a
+# matching pass so it sits in the cave: colours cooled toward the cave teal,
+# saturation softened, base faded toward black like the pack's own art.
+# Bright cyan bits (eyes, lanterns) are left alone and get a light in-game.
+ROOM_SOURCES = {
+    # theme: (folder in assets/, [(key, file, height in game px)])
+    'workshop': ('RoboticsRoom', [
+        ('workbench', 'Moss-Covered Robot Workbench.webp', 110),
+        ('bot', 'Moss-Covered Robot with Glowing Eye.webp', 86),
+        ('gears', 'Moss-Covered Abandoned Gears.webp', 70),
+    ]),
+    'server': ('ComputerScienceRoom', [
+        ('monolith', 'Moss-Covered Neon Circuit Monolith.webp', 170),
+        ('tablet', 'Enchanted Moss-Covered Rune Tablet.webp', 100),
+        ('cables', 'Neon Moss-Covered Cable Tangle.webp', 44),
+    ]),
+    'arcade': ('GameDevRoom', [
+        ('cabinet', 'Moss-Covered Arcade Relic.webp', 150),
+        ('cartridges', 'Moss-Covered Retro Cartridge Relic.webp', 64),
+        ('controller', 'Moss-Covered Neon Game Controller.webp', 60),
+    ]),
+}
+
+
+def open_art(path):
+    """Opens an AI image, cutting out a solid black background if it has one."""
+    im = Image.open(path).convert('RGBA')
+    a = np.array(im)
+    if a[0, 0, 3] == 255 and a[:, :, :3].max(axis=2)[[0, -1], :].max() < 30:
+        m = a[:, :, :3].max(axis=2).astype(np.int32)
+        dark = m < 8
+        lab, _ = ndimage.label(dark)
+        border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+        # Pure black patches fully enclosed by the art (e.g. between hanging
+        # chains) are background too, if they're big.
+        sizes = np.bincount(lab.ravel())
+        big = {i for i in range(1, len(sizes)) if sizes[i] > 0.004 * dark.size}
+        bg = np.isin(lab, list(border | big))
+        # Soft edge: pixels next to the background fade in with their brightness.
+        near = ndimage.binary_dilation(bg, iterations=2) & ~bg
+        alpha = np.where(bg, 0, 255).astype(np.int32)
+        alpha[near] = np.clip(m[near] * 10, 0, 255)
+        a[:, :, 3] = alpha.astype(np.uint8)
+        im = Image.fromarray(a)
+    return im.crop(im.getbbox())
+
+
+def glow_mask(rgb):
+    """Neon runes, screens and eyes (bright mint/cyan) and warm lantern light.
+    Lime moss highlights are bright too but low in blue, so they're left out."""
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    neon = (g > 200) & (b > 120) & (g - r > 50)
+    warm = (r > 220) & (g > 150) & (r - b > 100) & (r >= g)
+    return neon | warm
+
+
+def glow_info(im, glow):
+    a = np.array(im)
+    gy, gx = np.nonzero(glow & (a[:, :, 3] > 200))
+    # A real light covers a fair patch; a few bright highlights don't count.
+    if len(gx) < max(150, 0.004 * np.count_nonzero(a[:, :, 3] > 200)):
+        return None, None
+    c = a[gy, gx, :3].mean(axis=0)
+    c = c / max(c.max(), 1) * 255
+    return (round(float(gx.mean()) / im.width, 3), round(float(gy.mean()) / im.height, 3)), int(c[0]) << 16 | int(c[1]) << 8 | int(c[2])
+
+
+def match_pack(im, strength=1.0, fade_base=True, keep_glow=True):
+    """strength 1 = props; higher pulls harder toward the cave (big flat
+    surfaces like boards, where warm wood would stand out)."""
+    a = np.array(im.convert('RGBA')).astype(np.float32)
+    rgb, alpha = a[:, :, :3], a[:, :, 3:]
+    glow = glow_mask(rgb)
+    grey = rgb.mean(axis=2, keepdims=True)
+    out = grey + (rgb - grey) * (0.8 / strength)                          # softer saturation
+    cool = np.array([0.78, 0.9, 0.95]) ** strength
+    out = out * cool                                                       # cooler, a touch darker
+    mix = min(0.15 * strength, 0.45)
+    out = out * (1 - mix) + np.array([14, 52, 56]) * mix                  # toward the cave teal
+    if fade_base:
+        h = a.shape[0]
+        ys = np.arange(h, dtype=np.float32)[:, None, None] / h
+        out = out * (1 - 0.75 * np.clip((ys - 0.55) / 0.45, 0, 1) ** 1.3)  # base fades to black
+    if keep_glow:
+        out[glow] = rgb[glow]
+    res = np.concatenate([np.clip(out, 0, 255), alpha], axis=2).astype(np.uint8)
+    return Image.fromarray(res), glow
+
+
+room_entries = []
+for theme, (folder, items) in ROOM_SOURCES.items():
+    src_dir = os.path.join(ROOT, 'assets', folder)
+    if not os.path.isdir(src_dir):
+        continue
+    for key, fname, height in items:
+        im = open_art(os.path.join(src_dir, fname))
+        matched, glow = match_pack(im)
+        out = scaled(matched, h=height)
+        save(out, f'rooms/{theme}/{key}.png')
+        g, colour = glow_info(im, glow)
+        room_entries.append((theme, key, out.width, out.height, g, colour))
+
+# Surface pieces (assets/surface/), replacing the last pixel art.
+SURF = os.path.join(ROOT, 'assets', 'surface')
+surface_ts = []
+if os.path.isdir(SURF):
+    def surf(fname, key, height=None, width=None, scale=1, fade=True, strength=1.0, keep_glow=True):
+        im = open_art(os.path.join(SURF, fname))
+        matched, glow = match_pack(im, strength, fade, keep_glow)
+        out = scaled(matched, h=height * scale if height else None, w=width * scale if width else None)
+        save(out, f'surface/{key}.png')
+        g, colour = glow_info(im, glow)
+        return im, out, g, colour
+
+    def frac_box(mask):
+        ys, xs = np.nonzero(mask)
+        h, w = mask.shape
+        return [round(float(xs.min()) / w, 3), round(float(ys.min()) / h, 3), round(float(xs.max()) / w, 3), round(float(ys.max()) / h, 3)]
+
+    # About board: text goes on the wooden planks.
+    im, out, _, _ = surf('Mossy Woodland Notice Board.webp', 'board', width=520, strength=2.2, keep_glow=False)
+    a = np.array(im).astype(np.int32)
+    wood = (a[:, :, 0] > 110) & (a[:, :, 0] > a[:, :, 1] + 15) & (a[:, :, 1] > a[:, :, 2] + 10) & (a[:, :, 3] > 200)
+    wood = ndimage.binary_opening(wood, iterations=4)
+    lab, n = ndimage.label(wood)
+    biggest = lab == (np.bincount(lab.ravel())[1:].argmax() + 1)
+    surface_ts.append(f"  board: {{ width: {out.width}, height: {out.height}, text: {frac_box(biggest)} }},")
+
+    # Contact stone (hit from below).
+    im, out, g, colour = surf('Moss-Covered Neon Rune Monolith.webp', 'stone', width=60, fade=False)
+    surface_ts.append(f"  stone: {{ width: {out.width}, height: {out.height}, glow: {list(g) if g else 'null'}, glowColor: {colour or 0} }},")
+
+    # Lantern post marking the end of the level.
+    im, out, g, colour = surf('Mossy Post Lantern Glow.webp', 'lantern', height=170)
+    surface_ts.append(f"  lantern: {{ width: {out.width}, height: {out.height}, glow: {list(g) if g else 'null'}, glowColor: {colour or 0} }},")
+
+    # Project screen frame: saved at 3x for the zoom-in; the dark window holds the project.
+    im, out, _, _ = surf('Mossbound Cyan Rune Signboard.webp', 'frame', width=200, scale=3, fade=False, strength=1.8)
+    a = np.array(im).astype(np.int32)
+    darkwin = (a[:, :, :3].max(axis=2) < 70) & (a[:, :, 3] > 200)
+    # Break the thin dark outlines so the window stands alone, then take the
+    # biggest dark area that doesn't touch the image edge.
+    darkwin = ndimage.binary_opening(darkwin, iterations=8)
+    lab, n = ndimage.label(darkwin)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    sizes = [(np.sum(lab == i), i) for i in range(1, n + 1) if i not in edge]
+    biggest = lab == max(sizes)[1]
+    surface_ts.append(f"  frame: {{ width: {round(out.width / 3)}, height: {round(out.height / 3)}, window: {frac_box(biggest)} }},")
+
+    # Contact icons: one image with three icons side by side.
+    im = open_art(os.path.join(SURF, 'Neon Stone Game HUD Icons.webp'))
+    a = np.array(im)[:, :, 3] > 20
+    cols_any = ndimage.binary_dilation(a.any(axis=0), iterations=8)
+    lab, n = ndimage.label(cols_any)
+    for i, name in enumerate(['email', 'linkedin', 'resume'][:n]):
+        xs = np.nonzero(lab == i + 1)[0]
+        icon = im.crop((xs.min(), 0, xs.max() + 1, im.height))
+        save(scaled(icon.crop(icon.getbbox()), h=36), f'surface/icon-{name}.png')
+
+
 ts = ['// Generated by tools/build_mossy.py. Do not edit by hand.',
       '',
       '/** Animated plant sprite sheets in public/sprites/mossy/plants/. */',
@@ -338,6 +525,16 @@ ts += ['} as const;', '', 'export type PlantKey = keyof typeof PLANT_SHEETS;', '
        '/** Shapes painted into the bands, as [x, width, top y] in band pixels. Plants grow on and beside them. */',
        f'export const MID_MOUNDS: [number, number, number][] = {[list(a) for a in sorted(mid_anchors)]};',
        f'export const MID_TRUNKS: [number, number, number][] = {[list(a) for a in sorted(mid_trunks)]};',
+       '/** The BlueWizard player sheet: frame size and each animation\'s frame range. */',
+       'export const WIZARD = { frameWidth: %d, frameHeight: %d, anims: { %s } } as const;' % (wfw, WIZ_H, ', '.join('%s: { start: %d, end: %d, fps: %d }' % r for r in wiz_ranges)),
+       '/** Themed room props (AI-made, matched to the pack): size and where their glow sits (0-1), if any. */',
+       'export const ROOM_PROPS: Record<string, { key: string; width: number; height: number; glow: [number, number] | null; glowColor: number }[]> = {',
+       *['  %s: [%s],' % (t, ', '.join("{ key: '%s', width: %d, height: %d, glow: %s, glowColor: %d }" % (k, w, h, ('[%s, %s]' % g) if g else 'null', c or 0) for (tt, k, w, h, g, c) in room_entries if tt == t)) for t in sorted({e[0] for e in room_entries})],
+       '};',
+       '/** Painted surface pieces (AI-made): sizes, the board\'s text area, the frame\'s window and glow points, all as 0-1 fractions. */',
+       'export const SURFACE_ART = {',
+       *surface_ts,
+       '} as const;',
        f'/** Width the parallax bands repeat at. */',
        f'export const BAND_W = {BAND_W};', '']
 with open(os.path.join(ROOT, 'src', 'shared', 'mossyArt.ts'), 'w') as f:

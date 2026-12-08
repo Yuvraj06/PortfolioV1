@@ -8,9 +8,10 @@ You fall down pits into cave rooms where every project sits on a framed screen y
 
 ## Stack
 - Phaser 4: 2D game engine, handles physics, camera and sprites.
-- React 19: title screen and overlays (project details panel, skip link).
+- React 19: title screen, skip link, and a screen-reader mirror of the project shown in-game.
 - TypeScript + Vite: type safety and a fast dev server.
 - Python + Pillow/numpy/scipy (tools only): cuts the art pack into game sprites.
+- @fontsource (Alegreya SC, Alegreya Sans): fonts bundled with the site, so no requests go to Google.
 
 ## Run it
 ```
@@ -21,39 +22,47 @@ npm run build        # typecheck + production build
 # art (only when changing it)
 pip3 install pillow numpy scipy
 python3 tools/build_mossy.py        # rebuild cave art from assets/ into public/sprites/mossy/
-python3 tools/generate_sprites.py   # redraw the leftover pixel sprites (never overwrites)
 ```
-The raw art pack goes in `assets/` (gitignored). Get "Mossy Cavern" by Maaot from itch.io and unzip `Mossy Assets.zip` there.
+The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot from itch.io (unzip its zips there), the AI-made room props in `assets/RoboticsRoom/`, `assets/ComputerScienceRoom/`, `assets/GameDevRoom/`, and the surface pieces in `assets/surface/`. Images with a solid black background get it cut out automatically.
 
 ## Current state
 - **Title screen**: CRT TV with scanlines, flicker and colour fringing. The live first screen of the level shows through the glass. Menu: Play (desktop only), Portfolio, Live Projects. Play zooms the TV and the game camera in together.
 - Phones/tablets only see the title screen with the two links. The game never loads there.
 - **Look**: painted mossy cave (Mossy Cavern pack), colour-matched to the pack's own screenshots: cyan haze glowing in the middle, far layers washed out to light teal, near layers darker, navy hanging leaves, soft out-of-focus light dots. Nine layers scroll at different speeds: two far cave walls, a thick cyan fog bank, a mid layer (with faded animated plants), dense ground fog, dark teal haze patches so the fog isn't all white, a thin mist in front of the ground, big dark plants (some animated) standing in front of it, and the hanging leaves. Fog drifts on its own. Navy vignette on the screen edges.
+- **Player**: the BlueWizard from the pack, 56 px tall, with idle, walk and jump (jump plays once and holds until landing). Collision box is narrower than the art (18 x 44) and level with the feet. Rides tunnels in a mid-jump pose.
+- **Pits**: a soft round shadow where the fog meets the tunnel and a fade to black at the bottom, so there are no straight cut lines. The ground fades into black below instead of meeting a hard black block (`fadeRect` in `src/shared/solid.ts`).
 - **Ground**: bright moss edge behind the player and a strip of mixed grass blades in front, so the player walks through the grass; rocks and plants sit behind it so it hides their bases. Solid black underneath, with a lower row of mossy black mounds in front for depth (kept clear of the pit tunnels so the travel cut stays hidden).
 - **One world, one scene.** No scene changes anywhere.
 - **Fixed-screen camera**: sits on one 960x480 screen, slides to the next when the player crosses an edge.
 - Surface is 3 screens: start + About board → a pit per category side by side → contact screen with flag. A wall past the flag ends the surface.
 - **Travel**: walk into a pit and you fall. The camera follows fast down a moss tunnel, cuts to the room's own tunnel, and you drop out of a hole in the room's ceiling. The cut is invisible: both views are black earth + one tunnel with the texture lined up (see `src/shared/layout.ts`). Each pit's deeper tunnel only shows while it's ridden, so neighbours never appear in the cut view.
-- **Rooms**: moss caves with the same parallax backdrop, one per category, each in its own stretch so it can grow. Projects are moss-framed screens on twisted posts with a soft glow in the category's accent colour. Exit = tunnel in the right wall; you pop back out of the same pit.
-- Exhibits: press E, camera zooms into the screen, details panel opens. Esc zooms back out.
-- Contact: jump into a block from below. It bumps, pops an icon and opens Email / LinkedIn / Resume.
+- **Rooms**: moss caves with the same parallax backdrop, one per category, each in its own stretch so it can grow. Projects are mossy rune signboards hanging from the ceiling on two vines, the project in the sign's window, with a soft glow in the category's accent colour. Exit = tunnel in the right wall; you pop back out of the same pit. Themed props (AI-made, run through a matching pass: cooled to the cave teal, softer colour, base faded to black) stand in the widest free stretches of floor; glowing bits (eyes, lanterns) get a soft pulsing light. The hard right-angle seams (wall to floor, wall to ceiling, around the ceiling hole and the exit mouth) are hidden behind big moss clumps and hanging moss.
+- Exhibits: press E, the camera zooms into the sign and its screen switches to the project's details (title, description, tech, links). Press 1-9 or click to open a link; E or Esc switches back and zooms out. No popup. A hidden on-page region repeats the details for screen readers.
+- Start screen: painted notice board with the About me text.
+- **Fonts**: Alegreya SC for titles, Alegreya Sans for text, bundled with the site (`@fontsource`, Latin only). In the game, text is tinted toward the cave with a soft dark-teal halo instead of a hard outline, so it blends in (`src/shared/fonts.ts`, `caveText()`). The title screen's pixel lettering is unchanged on purpose.
+- Contact: jump into a glowing rune stone from below. It bumps, pops an icon and opens Email / LinkedIn / Resume. A lantern post marks the end of the level.
 - **Animated plants** (part 2), kept sparse: swaying grass, glowing blue flowers with a soft pulsing light, and the odd poison plant and blue jump plant, all on a loop with random start frames and speeds so nothing moves in sync, played at 70% of the pack's speed. Also in the back layer (faded, at the foot of the painted mid mounds and trunks, plus a few loose ones), the front layer (dark silhouettes), and hanging upside down from the room ceilings. Sheets are trimmed, every frame kept (half the frames looked choppy once slowed down), 256 colours (610 KB for all 13).
 - Floor props (rocks, plants, tufts, animated plants) are scattered with a fixed seed, so the layout is the same every visit but never repeats screen to screen.
 
 ## In progress
-- **Art pass: part 1 (environment) and part 2 (plant animations) done.** Part 3 = main character (BlueWizard).
-- Themed room props: prompts written in `ai-prop-prompts.txt`, waiting on AI-generated images in `assets/ai/`.
+- **Art pass done.** Environment, plant animations, the BlueWizard player, themed props in all three rooms, and painted surface pieces. No pixel art left.
 
 ## Next up
-1. Part 3: replace the pixel player with the BlueWizard animations.
-2. Replace the leftover pixel art (About board, contact blocks, flag, icons) with painted versions (prompts ready).
-3. Fill in real content in `src/content/content.json`: projects, bio, contact, and the two site links.
+1. Make the site sturdier: responsive layout, bug sweep.
+2. Admin panel: add and edit projects (links, photos, videos) and the resume link without touching code.
+3. Fill in real projects and the two site links (through the admin panel once it exists).
 4. Add a screenshot per project (`image` field) so the screens show real work.
 5. Page meta: description, OG image, favicon check.
 6. Delete the old Nintendo rips in `src/sprites/` and `tools/extract_world.py` (nothing uses them).
 
 ## Decisions
 - 2026-12-08: Art from the Mossy Cavern pack (Maaot). License allows free and commercial use and changes, no credit needed, but no sharing the raw files. So the raw pack stays out of git and only the cut-down game sprites are committed. No credit shown, by choice.
+- 2026-12-08: Project details show on the in-game screen itself (zoomed in) instead of a popup panel, so you never leave the game world.
+- 2026-12-08: Font option A "Storybook" (Alegreya SC + Alegreya Sans) over rounded, fantasy and modern options: suits the painted art and stays readable. Main menu keeps its pixel lettering as a retro contrast.
+- 2026-12-08: The boards get a stronger colour match than props (wood pulled to slate teal) so big flat surfaces don't stand out warm against the cave.
+- 2026-12-08: The rune signboard became the project frame (hung from the ceiling) instead of the moss frame on a post. It holds a bigger screen and reads as a sign.
+- 2026-12-08: AI-made room props go through a colour-matching pass in the build script instead of being used as-is, so they sit in the pack's palette. Placement is automatic (widest free floor), so adding a project never needs props moved by hand.
+- 2026-12-08: Player is the pack's BlueWizard instead of the old pixel character, so the hero matches the world. All its frames are cropped to one shared box so the feet never shift between animations.
 - 2026-12-08: Solid colour blocks are a stretched 1x1 image (`src/shared/solid.ts`), never `scene.add.rectangle`. Phaser draws shapes through a different renderer, and switching between it and images every few objects dropped the game to ~35 fps. Measured: 33 rectangles off = back to 60.
 - 2026-12-08: Plant animations as small sprite sheets (every other frame, 256-colour PNG) instead of separate frame files: 256-colour PNGs, all frames kept. Their sizes (and where the painted mounds, trunks and hills sit in the bands, so plants can grow on them) are written into `src/shared/mossyArt.ts` by the build script.
 - 2026-12-08: Colours taken from the pack's itch.io screenshots (cyan atmosphere, not the dark green of the raw tiles).
@@ -61,7 +70,7 @@ The raw art pack goes in `assets/` (gitignored). Get "Mossy Cavern" by Maaot fro
 - 2026-12-08: Pits (A1) instead of pipes, cave mouths or thorn gates. Falling in feels natural in a cave and keeps the hidden-cut travel.
 - 2026-12-08: Rooms built from the pack's moss tiles now; themed props come later from AI images matched to the pack's style.
 - 2026-12-08: Parallax layers are seamless repeating strips (tile sprites) shifted by the camera, not scattered objects. Works the same on the surface and inside rooms, clips to each room for free, and stays cheap.
-- 2026-12-08: Game renders smooth (no pixel-art mode) for the painted art; the leftover pixel sprites switch to crisp filtering one by one.
+- 2026-12-08: Game renders smooth (no pixel-art mode) for the painted art.
 - 2026-12-04: One world instead of separate scenes, so moving around is only ever camera movement. Everything is static images and colliders, so it stays light on weak PCs.
 - 2026-12-04: Fixed-screen camera instead of follow-cam. Each stop gets a clean, composed screen.
 - 2026-12-04: Travel uses a hidden cut instead of one long winding tunnel. Shorter, cleaner, and rooms don't have to sit under their entrances.
@@ -74,10 +83,10 @@ The raw art pack goes in `assets/` (gitignored). Get "Mossy Cavern" by Maaot fro
 - 2026-12-04: All categories on one surface screen instead of one screen each. Less walking, and you see every section at once.
 
 ## Known issues
-- About board, contact blocks, flag and icons are still pixel art, so they don't match the painted cave yet.
+- The pack's dash animations aren't used (no dash move yet).
 - Site links are guesses: `portfolio.yuvrajbakshi.com` and `projects.yuvrajbakshi.com`. Change them in `content.json`.
 - The travel cut happens mid-ride at full speed and hasn't been checked frame by frame by a person yet.
 - Contact blocks open links shortly after a key press. Chrome allows that; Safari may block the new tab. Not yet tested by hand.
 - Console shows "Cannot suspend a closed AudioContext" after hot reload. Comes from React dev mode creating the game twice. Harmless.
 - Keyboard only. Touch devices get the title screen links instead of the game.
-- Placeholder projects and bio are still in content.json.
+- Placeholder projects, resume link and site links are still in content.json (bio, email and LinkedIn are real).
