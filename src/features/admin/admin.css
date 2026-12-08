@@ -1,0 +1,654 @@
+/* /admin. 8-point spacing, 4px radius (8px for stone cards), the site's two fonts. */
+.ad,
+.ad-gate {
+  --bg: #0a1416;
+  --panel: #0c191b;
+  --line: #1d3536;
+  --ink: #dcefe4;
+  --soft: #93b3a8;
+  --faint: #5f7f76;
+  --accent: #6fe0a0;
+  --warn: #f0c060;
+  --danger: #f08080;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 'Alegreya Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.ad {
+  display: flex;
+  flex-direction: column;
+}
+.ad button,
+.ad input,
+.ad textarea,
+.ad select {
+  font: inherit;
+  color: inherit;
+}
+.ad :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Top bar */
+.ad-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 24px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  background: #081113;
+}
+.ad-logo {
+  font: 700 20px 'Alegreya SC', Georgia, serif;
+}
+.ad-spacer {
+  flex: 1;
+}
+.ad-muted {
+  color: var(--soft);
+  font-size: 14px;
+}
+.ad-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.ad-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.ad-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #132628;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ad-btn:hover:not(:disabled) {
+  background: #1a3437;
+}
+.ad-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ad-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06201a;
+}
+.ad-primary:hover:not(:disabled) {
+  background: #8aeab4;
+}
+.ad-danger {
+  color: var(--danger);
+}
+
+/* Notice under the bar */
+.ad-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 8px 24px 0;
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid;
+}
+.ad-notice.ok {
+  border-color: #2d5a45;
+  background: #0f2a20;
+}
+.ad-notice.error {
+  border-color: #6a3434;
+  background: #2a1414;
+}
+.ad-notice ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 14px;
+}
+.ad-notice > div {
+  flex: 1;
+}
+.ad-x {
+  background: none;
+  border: 0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--soft);
+}
+
+/* Four columns: sections, list, editor, preview */
+.ad-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 216px 296px minmax(360px, 1fr) minmax(320px, 440px);
+}
+.ad-body.no-list {
+  grid-template-columns: 216px minmax(360px, 1fr) minmax(320px, 440px);
+}
+.ad-body > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ad-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+  border-right: 1px solid var(--line);
+  background: #081113;
+}
+.ad-grp {
+  padding: 16px 24px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.ad-nav-link,
+.ad-nav-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-weight: 700;
+  color: var(--soft);
+  cursor: pointer;
+}
+.ad-nav-link.on {
+  color: var(--ink);
+  background: #102224;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.ad-nav-link:hover {
+  color: var(--ink);
+}
+.ad-nav-add {
+  color: var(--accent);
+}
+.ad-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.ad-list {
+  padding: 16px;
+  border-right: 1px solid var(--line);
+}
+.ad-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ad .ad-list-title {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 700 18px 'Alegreya SC', Georgia, serif;
+  cursor: pointer;
+  text-align: left;
+}
+.ad-list ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ad-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+.ad-item.on {
+  background: #102224;
+}
+.ad-item.dragging {
+  opacity: 0.4;
+}
+.ad-handle {
+  padding: 0 4px;
+  color: var(--faint);
+  cursor: grab;
+}
+.ad-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ad-item-main img,
+.ad-item-noimg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #142a2c;
+}
+.ad-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ad-item-title {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-item-sub {
+  font-size: 13px;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-item-move {
+  display: flex;
+  flex-direction: column;
+}
+.ad-item-move button {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 0 8px;
+  line-height: 1.2;
+}
+.ad-item-move button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* Editor */
+.ad-editor {
+  padding: 16px 32px 48px;
+}
+.ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ad-h {
+  margin: 8px 0;
+  font: 700 22px/1.2 'Alegreya SC', Georgia, serif;
+}
+.ad-field {
+  margin-top: 16px;
+}
+.ad-field label,
+.ad-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--soft);
+}
+.ad-in {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0b1819;
+}
+textarea.ad-in {
+  resize: vertical;
+}
+.ad-hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+.ad-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.ad-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ad-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0b1819;
+}
+.ad-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 4px;
+  background: #163639;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ad-tag button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--soft);
+  padding: 0 4px;
+}
+.ad-tags input {
+  flex: 1;
+  min-width: 120px;
+  border: 0;
+  background: none;
+  padding: 4px 8px;
+}
+.ad-tags input:focus {
+  outline: none;
+}
+.ad-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ad-seg button {
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--soft);
+  cursor: pointer;
+}
+.ad-seg button + button {
+  border-left: 1px solid var(--line);
+}
+.ad-seg button.on {
+  background: #163639;
+  color: var(--ink);
+}
+.ad-seg button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ad-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ad-pick button {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.ad-pick button.on {
+  border-color: var(--accent);
+}
+.ad-pick img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+.ad-pick-none {
+  width: 60px;
+  height: 60px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft);
+  background: #0b1819 !important;
+  border: 1px dashed #2a4a4b !important;
+}
+.ad-pick-none.on {
+  border: 2px solid var(--accent) !important;
+  color: var(--ink);
+}
+.ad-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ad-error-inline {
+  color: var(--danger);
+  font-size: 14px;
+}
+.ad-empty {
+  color: var(--soft);
+  padding: 16px 0;
+}
+
+/* Preview */
+.ad-preview {
+  padding: 16px 24px;
+  border-left: 1px solid var(--line);
+  background: #071012;
+}
+.ad-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.ad-tabs button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--soft);
+  cursor: pointer;
+}
+.ad-tabs button.on {
+  background: #163639;
+  color: var(--ink);
+}
+.ad-tabs-note {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.ad-sign-wrap {
+  text-align: center;
+}
+.ad-sign-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.ad-sign {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  aspect-ratio: 200 / 147;
+  background: url('/sprites/mossy/surface/frame.png') center / 100% 100%;
+}
+.ad-sign-win {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #0c1a1a;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.ad-sign-win img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 70%;
+}
+.ad-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: #e8fff2;
+  text-shadow: 0 0 12px #000;
+}
+.ad-card-title {
+  padding: 8px 12px;
+  text-align: left;
+  font: 700 16px/1.15 'Alegreya SC', Georgia, serif;
+}
+.ad-mobile,
+.ad-live {
+  padding: 8px 0;
+}
+.ad-live .l2-card {
+  width: 240px;
+  margin: 0 auto;
+}
+
+/* History */
+.ad-modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.ad-modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 16px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.ad-history {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.ad-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Loading / signed out */
+.ad-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.ad-gate h1 {
+  margin: 0;
+  font: 700 28px 'Alegreya SC', Georgia, serif;
+}
+.ad-gate p {
+  margin: 0;
+  max-width: 40ch;
+  color: var(--soft);
+}
+.ad-skeleton {
+  width: min(480px, 80vw);
+  height: 20px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0f2224 0%, #183234 50%, #0f2224 100%);
+  background-size: 200% 100%;
+  animation: ad-shimmer 1.2s infinite linear;
+}
+.ad-skeleton.short {
+  width: min(320px, 60vw);
+}
+@keyframes ad-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Narrower screens: preview moves under the editor; very narrow, everything stacks. */
+@media (max-width: 1280px) {
+  .ad-body,
+  .ad-body.no-list {
+    grid-template-columns: 200px 260px 1fr;
+  }
+  .ad-body.no-list {
+    grid-template-columns: 200px 1fr;
+  }
+  .ad-preview {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 860px) {
+  .ad-body,
+  .ad-body.no-list {
+    display: block;
+    overflow-y: auto;
+  }
+  .ad-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 8px;
+  }
+  .ad-grp {
+    display: none;
+  }
+  .ad-bar {
+    flex-wrap: wrap;
+  }
+  .ad-two {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-skeleton {
+    animation: none;
+  }
+}

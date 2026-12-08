@@ -148,3 +148,7 @@ CLAUDE.md
 # Raw art packs (only the processed files in public/sprites are committed)
 /assets/
 .DS_Store
+
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars

@@ -1,2 +1,2 @@
 // Public entry for the /mobile page.
-export { MobilePage } from './MobilePage';
+export { MobilePage, ProjectEntry } from './MobilePage';

@@ -177,3 +177,10 @@
     animation: none;
   }
 }
+
+/* Embedded elsewhere (the admin's preview): same look, no page scroll or background. */
+.m3-page.is-embed {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}

@@ -1,2 +1,2 @@
 // Public entry for the /live page.
-export { LivePage } from './LivePage';
+export { LiveCard, LivePage } from './LivePage';

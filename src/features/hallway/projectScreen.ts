@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
 import type { Project } from '../../content/types';
+import { screenFormat, screenPicture } from '../../shared/screen';
 import { Depth } from '../../shared/layout';
 import { FONT_BODY, FONT_TITLE } from '../../shared/fonts';
 import { solidRect } from '../../shared/solid';
-import type { HallwayTheme } from './themes';
+import { SpriteKey } from '../../shared/sprites';
+import type { HallwayTheme } from '../../shared/themes';
 import { projectLinks, type ProjectLink } from '../../shared/projectLinks';
-
+import { youtubeId } from '../../shared/youtube';
+import { showScreenVideo, type ScreenVideo } from './screenVideo';
 
 export interface ProjectScreen {
   /** Real links only ('#' and empty ones are left out), in the order they're numbered. */
@@ -24,9 +27,8 @@ export interface ProjectScreen {
 const TEXT_RES = 8;
 const PAD = 4;
 
-
-export function imageKey(project: Project) {
-  return `project-img:${project.image}`;
+export function imageKey(url: string) {
+  return `project-img:${url}`;
 }
 
 /** Builds the screen inside an exhibit's window: preview now, details on demand. */
@@ -41,6 +43,8 @@ export function buildProjectScreen(
   const preview = drawPreview(scene, theme, project, r, d);
   const links = projectLinks(project);
   let details: Phaser.GameObjects.GameObject[] | null = null;
+  let video: ScreenVideo | null = null;
+  const videoId = screenFormat(project) === 'video' ? youtubeId(project.video) : null;
 
   const setVisible = (objs: Phaser.GameObjects.GameObject[], on: boolean) =>
     objs.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(on));
@@ -48,11 +52,19 @@ export function buildProjectScreen(
   return {
     links,
     showDetails: () => {
+      // Video screens play the video (muted, looping) with the details on a
+      // strip along the bottom; the others swap to the details text.
+      if (videoId) {
+        video = showScreenVideo(scene, r, videoId, project, links, theme.accent);
+        return;
+      }
       details ??= drawDetails(scene, theme, project, links, r, d);
       setVisible(preview, false);
       setVisible(details, true);
     },
     showPreview: () => {
+      video?.remove();
+      video = null;
       if (details) setVisible(details, false);
       setVisible(preview, true);
     },
@@ -66,11 +78,21 @@ function drawPreview(
   r: Phaser.Geom.Rectangle,
   d: number,
 ): Phaser.GameObjects.GameObject[] {
-  const key = imageKey(project);
-  if (project.image && scene.textures.exists(key)) {
-    const img = scene.add.image(r.centerX, r.centerY, key).setDepth(d);
-    img.setScale(Math.min(r.width / img.width, r.height / img.height));
-    return [img];
+  const picture = screenPicture(project);
+  if (picture && scene.textures.exists(imageKey(picture))) {
+    // Fill the window, cropping whatever doesn't fit (like CSS object-fit: cover).
+    const img = scene.add.image(r.centerX, r.centerY, imageKey(picture)).setDepth(d);
+    const scale = Math.max(r.width / img.width, r.height / img.height);
+    const cw = r.width / scale;
+    const ch = r.height / scale;
+    // Crop a little low (props and subjects usually sit in the lower part of a
+    // picture), then shift the image so the cropped part sits in the window.
+    const cropY = (img.height - ch) * 0.7;
+    img.setCrop((img.width - cw) / 2, cropY, cw, ch).setScale(scale);
+    img.y = r.centerY - (cropY + ch / 2 - img.height / 2) * scale;
+    const out: Phaser.GameObjects.GameObject[] = [img];
+    if (screenFormat(project) === 'video') out.push(...playBadge(scene, r, d));
+    return out;
   }
   const text = scene.add
     .text(r.x + 6, r.y + 6, project.title, {
@@ -155,4 +177,15 @@ function drawDetails(
 export function openLink(url: string) {
   if (/^https?:\/\//.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
   else window.location.href = url;
+}
+
+/** A round play mark in the middle of a video screen's thumbnail. */
+function playBadge(scene: Phaser.Scene, r: Phaser.Geom.Rectangle, d: number): Phaser.GameObjects.GameObject[] {
+  const ring = scene.add.image(r.centerX, r.centerY, SpriteKey.glow).setTint(0x000000).setAlpha(0.6).setScale(0.32).setDepth(d + 0.1);
+  const mark = scene.add
+    .text(r.centerX + 1, r.centerY, '▶', { fontFamily: FONT_BODY, fontSize: '14px', color: '#e8fff2' })
+    .setOrigin(0.5)
+    .setResolution(4)
+    .setDepth(d + 0.2);
+  return [ring, mark];
 }

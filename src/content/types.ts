@@ -12,7 +12,14 @@ export interface Project {
   image?: string;
   /** YouTube link. */
   video?: string;
+  /**
+   * What this project's in-game screen shows before you zoom in. Defaults to
+   * the picture if there is one, otherwise the title card.
+   */
+  screen?: ScreenFormat;
 }
+
+export type ScreenFormat = 'title' | 'image' | 'video';
 
 /** A project that's online, shown as a card on /live. */
 export interface LiveProject {

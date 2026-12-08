@@ -1,0 +1,25 @@
+# Cloudflare Pages: the built site (dist/) plus the API in functions/.
+# Local:  npm run db:migrate:local  then  npm run dev:api  (alongside npm run dev)
+# Live:   see DEPLOY.md
+name = "yuvrajbakshi"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio"
+# From `npx wrangler d1 create portfolio`.
+database_id = "ee3d87e5-e9ea-4764-9cae-282f070d946e"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "portfolio-media"
+
+[vars]
+# Who may use /admin. Cloudflare Access does the login; the API double-checks
+# the signed token and this email on every change.
+ADMIN_EMAIL = "yuvrajb2006@gmail.com"
+# Filled in after setting up Cloudflare Access (see DEPLOY.md):
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""

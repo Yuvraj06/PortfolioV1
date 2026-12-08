@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { content } from '../../content/loadContent';
+import type { LiveProject } from '../../content/types';
 import { resolveImage } from '../../shared/art';
 import './live.css';
 
@@ -28,29 +29,34 @@ export function LivePage() {
           <p className="l2-empty">Nothing live just yet. Check back soon.</p>
         ) : (
           <ul className="l2-grid">
-            {live.map((p) => {
-              const picture = resolveImage(p.image);
-              return (
-                <li key={p.url}>
-                  <a className={`l2-card${picture ? '' : ' l2-card--name'}`} href={p.url} target="_blank" rel="noopener noreferrer">
-                    <span className="l2-win">
-                      {picture ? (
-                        <img src={picture} alt="" loading="lazy" />
-                      ) : (
-                        <>
-                          <img className="l2-rune" src="/sprites/mossy/surface/stone.png" alt="" />
-                          <span className="l2-win-name">{p.title}</span>
-                        </>
-                      )}
-                    </span>
-                    {picture && <span className="l2-name">{p.title}</span>}
-                  </a>
-                </li>
-              );
-            })}
+            {live.map((p) => (
+              <li key={p.url}>
+                <LiveCard project={p} />
+              </li>
+            ))}
           </ul>
         )}
       </main>
     </div>
+  );
+}
+
+/** One stone card. Also used by the admin's preview, so it always matches the real page. */
+export function LiveCard({ project }: { project: LiveProject }) {
+  const picture = resolveImage(project.image);
+  return (
+    <a className={`l2-card${picture ? '' : ' l2-card--name'}`} href={project.url} target="_blank" rel="noopener noreferrer">
+      <span className="l2-win">
+        {picture ? (
+          <img src={picture} alt="" loading="lazy" />
+        ) : (
+          <>
+            <img className="l2-rune" src="/sprites/mossy/surface/stone.png" alt="" />
+            <span className="l2-win-name">{project.title}</span>
+          </>
+        )}
+      </span>
+      {picture && <span className="l2-name">{project.title}</span>}
+    </a>
   );
 }

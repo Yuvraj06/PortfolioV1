@@ -5,10 +5,14 @@ import '@fontsource/alegreya-sc/latin-700.css'
 import '@fontsource/alegreya-sans/latin-400.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './index.css'
+import { loadContent } from './content/loadContent'
 import { Root } from './Root'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
+// Latest content first (falls back to the bundled copy within a few seconds), then the page.
+loadContent().finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  ),
 )

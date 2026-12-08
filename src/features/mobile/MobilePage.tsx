@@ -42,26 +42,15 @@ export function MobilePage() {
             <ul>
               {cat.projects.map((project, i) => {
                 const id = `${cat.id}-${i}`;
-                const isOpen = open === id;
-                const picture = imageOrArt(project.image, cat.theme, i);
                 return (
                   <li key={id}>
-                    <button
-                      className="m3-row"
-                      aria-expanded={isOpen}
-                      aria-controls={`p-${id}`}
-                      onClick={() => setOpen(isOpen ? null : id)}
-                    >
-                      <img src={picture} alt="" width={64} height={64} loading="lazy" />
-                      <span className="m3-row-text">
-                        <span className="m3-title">{project.title}</span>
-                        <span className="m3-tech">{project.techStack.join(' · ')}</span>
-                      </span>
-                      <span className="m3-chev" aria-hidden="true">
-                        {isOpen ? '▴' : '▾'}
-                      </span>
-                    </button>
-                    {isOpen && <ProjectDetails id={`p-${id}`} project={project} picture={picture} />}
+                    <ProjectEntry
+                      id={id}
+                      project={project}
+                      picture={imageOrArt(project.image, cat.theme, i)}
+                      open={open === id}
+                      onToggle={() => setOpen(open === id ? null : id)}
+                    />
                   </li>
                 );
               })}
@@ -110,5 +99,36 @@ function ProjectDetails({ id, project, picture }: { id: string; project: Project
         </div>
       )}
     </div>
+  );
+}
+
+/** A project row and, when open, its details. Also used by the admin's preview. */
+export function ProjectEntry({
+  id,
+  project,
+  picture,
+  open,
+  onToggle,
+}: {
+  id: string;
+  project: Project;
+  picture: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <>
+      <button className="m3-row" aria-expanded={open} aria-controls={`p-${id}`} onClick={onToggle}>
+        <img src={picture} alt="" width={64} height={64} loading="lazy" />
+        <span className="m3-row-text">
+          <span className="m3-title">{project.title}</span>
+          <span className="m3-tech">{project.techStack.join(' · ')}</span>
+        </span>
+        <span className="m3-chev" aria-hidden="true">
+          {open ? '▴' : '▾'}
+        </span>
+      </button>
+      {open && <ProjectDetails id={`p-${id}`} project={project} picture={picture} />}
+    </>
   );
 }

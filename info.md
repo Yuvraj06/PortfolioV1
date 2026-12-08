@@ -12,11 +12,17 @@ You fall down pits into cave rooms where every project sits on a framed screen y
 - TypeScript + Vite: type safety and a fast dev server.
 - Python + Pillow/numpy/scipy (tools only): cuts the art pack into game sprites.
 - @fontsource (Alegreya SC, Alegreya Sans): fonts bundled with the site, so no requests go to Google.
+- Cloudflare Pages + Functions, D1 (database), R2 (file storage), Access (admin login): hosting and the content API. Cheap, fast, videos handled as YouTube links.
 
 ## Run it
 ```
 npm install
 npm run dev          # http://localhost:5173  (dev only: window.__game is the Phaser game, for profiling)
+
+# content API (optional locally; without it the site uses its bundled content)
+cp .dev.vars.example .dev.vars   # once
+npm run db:migrate:local         # once
+npm run dev:api                  # http://localhost:8788, Vite forwards /api and /media to it
 npm run build        # typecheck + production build
 
 # art (only when changing it)
@@ -30,6 +36,7 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 - **Three pages, one site** (`src/Root.tsx` picks by path; each is its own bundle, so phones never download the game):
   - `/` the game (desktop). Phones/tablets see the title screen with links instead.
   - `/mobile` the whole portfolio as one quiet scrolling page (layout M3): name, bio, projects grouped by category as rows you tap to open (picture or muted YouTube loop, description, links), contact. Works at any width; the title screen's Portfolio item and the in-game skip link go here.
+  - `/admin` edit everything (see below).
   - `/live` live projects as big square rune-stone cards (layout L2). Picture in the stone's window; with no picture, the rune stone and the project's name. Empty state until projects are added.
 - **Fallback pictures**: each room's props on a teal glow (`public/sprites/mossy/art/`, 9 of them). Projects with no screenshot get one from their room on /mobile; any project can pick one as `image: 'art:<key>'`.
 - **Look**: painted mossy cave (Mossy Cavern pack), colour-matched to the pack's own screenshots: cyan haze glowing in the middle, far layers washed out to light teal, near layers darker, navy hanging leaves, soft out-of-focus light dots. Nine layers scroll at different speeds: two far cave walls, a thick cyan fog bank, a mid layer (with faded animated plants), dense ground fog, dark teal haze patches so the fog isn't all white, a thin mist in front of the ground, big dark plants (some animated) standing in front of it, and the hanging leaves. Fog drifts on its own. Navy vignette on the screen edges.
@@ -51,19 +58,34 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 - **Animated plants** (part 2), kept sparse: swaying grass, glowing blue flowers with a soft pulsing light, and the odd poison plant and blue jump plant, all on a loop with random start frames and speeds so nothing moves in sync, played at 70% of the pack's speed. Also in the back layer (faded, at the foot of the painted mid mounds and trunks, plus a few loose ones), the front layer (dark silhouettes), and hanging upside down from the room ceilings. Sheets are trimmed, every frame kept (half the frames looked choppy once slowed down), 256 colours (610 KB for all 13).
 - Floor props (rocks, plants, tufts, animated plants) are scattered with a fixed seed, so the layout is the same every visit but never repeats screen to screen.
 
+## Content and API
+- Site content (bio, contact, categories and projects, live projects) is one JSON document in D1, served at `GET /api/content` (re-checked on every page load, 304 when unchanged). The site loads it before showing anything and falls back to `src/content/content.json` if the API is down or slow (3 s).
+- Admin API (`/api/admin/*`): `GET/PUT content` (checked by `src/content/validate.ts`, shared with the site; a save based on an old version is refused), `revisions` (last 50 saves, restore), `media` (upload PNG/JPG/WebP/GIF up to 8 MB or PDF up to 15 MB to R2, served at `/media/<random>.ext`).
+- Only the admin can use it: Cloudflare Access does the login; every request's signed token, audience and email are checked (`functions/_lib/auth.ts`). A localhost-only bypass for development lives in `.dev.vars` (gitignored).
+- Each project can set what its in-game screen shows: title card, picture, or video. Video screens show the YouTube thumbnail with a play mark; zooming in plays the video muted and looping over the screen, with the title and links along the bottom.
+- Going live: step-by-step in `DEPLOY.md` (Cloudflare account, D1 and R2, Pages, Access).
+
+## Admin (/admin)
+- Layout: sections on the left (Profile & contact, Live projects, each room, + New room), the list in the middle, the editor, and a live preview on the right (the in-game sign, the /mobile row, the /live card) that updates as you type. Uses the real /mobile and /live components, so it can't drift from the site.
+- Edit: name, bio, email, LinkedIn, resume (upload a PDF or paste a link); rooms (name, look, add, delete); projects (title, description, tech tags, GitHub, demo, picture = upload / built-in / none, YouTube link, what the in-game screen shows); live projects (title, link, picture).
+- Reorder by dragging or the arrow buttons. Delete asks first. Nothing goes live until Save (also Cmd/Ctrl+S). Unsaved changes are marked and leaving the page warns you. History restores any of the last 50 versions (then Save to make it live).
+- Problems are checked before saving and listed in plain words. Its own small bundle (23 KB), no game code.
+
 ## In progress
 - **Art pass done.** Environment, plant animations, the BlueWizard player, themed props in all three rooms, and painted surface pieces. No pixel art left.
 
 ## Next up
 1. Make the site sturdier: responsive layout, bug sweep.
-2. Admin panel: add and edit projects (links, photos, videos) and the resume link without touching code.
-3. Fill in real projects, live projects and the resume (through the admin panel once it exists).
-4. Add a screenshot per project (`image` field) so the screens show real work.
-5. Page meta: description, OG image, favicon check.
-6. Delete the old Nintendo rips in `src/sprites/` and `tools/extract_world.py` (nothing uses them).
+2. Go live on Cloudflare (DEPLOY.md), then fill in real projects through /admin.
+3. Add a screenshot per project (`image` field) so the screens show real work.
+4. Page meta: description, OG image, favicon check.
+5. Delete the old Nintendo rips in `src/sprites/` and `tools/extract_world.py` (nothing uses them).
 
 ## Decisions
 - 2026-12-08: Art from the Mossy Cavern pack (Maaot). License allows free and commercial use and changes, no credit needed, but no sharing the raw files. So the raw pack stays out of git and only the cut-down game sprites are committed. No credit shown, by choice.
+- 2026-12-08: Admin layout: A1's sidebar and list with A2's live preview.
+- 2026-12-08: Content stored as one JSON document (plus revisions) rather than tables: it's small, always edited together, saved atomically, and easy to undo.
+- 2026-12-08: Videos on in-game screens are a page element laid over the canvas while zoomed in (a YouTube embed can't be drawn into the canvas).
 - 2026-12-08: Sharpness by drawing the canvas at 2x with a matching camera zoom, instead of a bigger world: no game coordinates changed. Phaser's camera bounds and pan/zoom effects assume a centred pivot, so the camera is driven directly instead.
 - 2026-12-08: Kept the fixed 2:1 frame (with blended bars) rather than stretching the view to fill wide windows: the fixed screens and the hidden travel cut depend on every view being exactly one screen.
 - 2026-12-08: /mobile layout M3 (minimal rows) and /live layout L2 (rune stones), picked from three options each. /mobile doubles as the regular portfolio, replacing the guessed portfolio subdomain.

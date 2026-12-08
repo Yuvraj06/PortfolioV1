@@ -154,3 +154,10 @@
     width: 40px;
   }
 }
+
+/* Embedded elsewhere (the admin's preview): same look, no page scroll or background. */
+.l2-page.is-embed {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}

@@ -1,5 +1,5 @@
 {
-  "name": "mario-portfolio",
+  "name": "yuvrajbakshi",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:api": "wrangler pages dev public --port 8788",
+    "db:migrate:local": "wrangler d1 migrations apply portfolio --local",
+    "preview:cf": "npm run build && wrangler pages dev",
+    "deploy": "npm run build && wrangler pages deploy --branch main"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
@@ -17,12 +21,14 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
     "oxlint": "^1.75.0",
     "typescript": "~6.0.2",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "wrangler": "^4.171.1"
   }
 }

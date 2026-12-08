@@ -5,7 +5,7 @@ import type { Interactable } from '../../shared/interactable';
 import { Depth, HALL_TOP, SCREEN_H, SCREEN_W, WORLD_H, type Rect } from '../../shared/layout';
 import { ROOM_PROPS, SURFACE_ART } from '../../shared/mossyArt';
 import { PROP_KEYS, roomPropKey, SpriteKey } from '../../shared/sprites';
-import { getTheme, type HallwayTheme } from './themes';
+import { getTheme, type HallwayTheme } from '../../shared/themes';
 import { solidRect } from '../../shared/solid';
 import { caveText, TextColour } from '../../shared/fonts';
 import { buildProjectScreen, type ProjectScreen } from './projectScreen';
