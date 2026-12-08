@@ -21,6 +21,12 @@ interface MenuItem {
   play?: boolean;
 }
 
+/**
+ * Lettering sizes as a share of the TV screen's height (cqh), so the whole menu
+ * scales with the TV in any window size or shape instead of getting clipped.
+ */
+const SIZE = { logo: '14cqh', menu: '6.4cqh', hint: '4.6cqh' };
+
 const COLORS = {
   logo: '#ffe7a8',
   logoShadow: '#c8553d',
@@ -89,8 +95,8 @@ export function TitleScreen({ links, canPlay, onZoomStart, onPlay }: TitleScreen
           {canPlay && <div className="crt-dim" aria-hidden="true" />}
           <div className="crt-content">
             <h1 className="title-logo ca" aria-label="Yuvraj Bakshi">
-              <PixelText text="YUVRAJ" cell={8} color={COLORS.logo} shadow={COLORS.logoShadow} />
-              <PixelText text="BAKSHI" cell={8} color={COLORS.logo} shadow={COLORS.logoShadow} />
+              <PixelText text="YUVRAJ" cell={8} height={SIZE.logo} color={COLORS.logo} shadow={COLORS.logoShadow} />
+              <PixelText text="BAKSHI" cell={8} height={SIZE.logo} color={COLORS.logo} shadow={COLORS.logoShadow} />
             </h1>
 
             <nav aria-label="Main menu">
@@ -100,9 +106,9 @@ export function TitleScreen({ links, canPlay, onZoomStart, onPlay }: TitleScreen
                   const inner = (
                     <span className="title-item">
                       <span className="title-pointer">
-                        {active && <PixelText text=">" cell={4} color={COLORS.active} />}
+                        {active && <PixelText text=">" cell={4} height={SIZE.menu} color={COLORS.active} />}
                       </span>
-                      <PixelText text={item.label} cell={4} color={active ? COLORS.active : COLORS.text} />
+                      <PixelText text={item.label} cell={4} height={SIZE.menu} color={active ? COLORS.active : COLORS.text} />
                     </span>
                   );
                   return (
@@ -123,7 +129,7 @@ export function TitleScreen({ links, canPlay, onZoomStart, onPlay }: TitleScreen
             </nav>
 
             <div className="title-hint blink" aria-hidden="true">
-              <PixelText text={canPlay ? '- PRESS ENTER -' : '- TAP TO SELECT -'} cell={3} color={COLORS.dim} />
+              <PixelText text={canPlay ? '- PRESS ENTER -' : '- TAP TO SELECT -'} cell={3} height={SIZE.hint} color={COLORS.dim} />
             </div>
             {!canPlay && (
               <p className="title-note">The game needs a keyboard. Open this page on a computer to play.</p>

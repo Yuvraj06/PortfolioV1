@@ -64,9 +64,11 @@ interface PixelTextProps {
   /** Optional drop "extrusion" colour, one font pixel down and right. */
   shadow?: string;
   className?: string;
+  /** CSS height (e.g. '12cqh'). When set, the text scales with it instead of using `cell`. */
+  height?: string;
 }
 
-export function PixelText({ text, cell, color, shadow, className }: PixelTextProps) {
+export function PixelText({ text, cell, color, shadow, className, height }: PixelTextProps) {
   const cols = text.length * (W + GAP) - GAP;
   const extra = shadow ? 1 : 0;
   const d = pathFor(text);
@@ -78,7 +80,7 @@ export function PixelText({ text, cell, color, shadow, className }: PixelTextPro
       viewBox={`0 0 ${cols + extra} ${H + extra}`}
       shapeRendering="crispEdges"
       aria-hidden="true"
-      style={{ display: 'block', maxWidth: '100%', height: 'auto' }}
+      style={height ? { display: 'block', height, width: 'auto' } : { display: 'block', maxWidth: '100%', height: 'auto' }}
     >
       {shadow && <path d={d} fill={shadow} transform="translate(1 1)" />}
       <path d={d} fill={color} />

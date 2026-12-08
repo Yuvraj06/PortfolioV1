@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, GRAVITY_Y } from './constants';
+import { GAME_HEIGHT, GAME_WIDTH, GRAVITY_Y, RENDER_SCALE } from './constants';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene } from './scenes/WorldScene';
 
@@ -7,9 +7,11 @@ export function createGameConfig(parent: HTMLElement): Phaser.Types.Core.GameCon
   return {
     type: Phaser.AUTO,
     parent,
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
-    // Painted art scales smoothly; the few pixel sprites opt into crisp filtering.
+    // Drawn larger than the world's screen size so it stays sharp; the camera
+    // zooms in by RENDER_SCALE to compensate (see WorldScene.setView).
+    width: GAME_WIDTH * RENDER_SCALE,
+    height: GAME_HEIGHT * RENDER_SCALE,
+    // Painted art scales smoothly.
     pixelArt: false,
     antialias: true,
     physics: {
@@ -23,7 +25,8 @@ export function createGameConfig(parent: HTMLElement): Phaser.Types.Core.GameCon
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    backgroundColor: '#000000',
+    // Same near-black navy as the vignette's edge, so letterbox bars blend in.
+    backgroundColor: '#020a12',
     scene: [BootScene, WorldScene],
   };
 }

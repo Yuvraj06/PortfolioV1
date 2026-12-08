@@ -1,0 +1,156 @@
+/* /live (layout L2, rune stones). 8-point spacing; cards 8px radius, windows 4px. */
+.l2-page {
+  --ink: #dcefe4;
+  --soft: #a9c9bd;
+  --rune: #7ff0ff;
+  height: 100%;
+  overflow-y: auto;
+  background: #0a1314;
+  color: var(--ink);
+  font: 16px/1.5 'Alegreya Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.l2 {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.l2-back {
+  color: var(--soft);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.l2 h1 {
+  margin: 24px 0 0;
+  text-align: center;
+  font: 700 40px/1.1 'Alegreya SC', Georgia, serif;
+}
+.l2-sub,
+.l2-empty {
+  margin: 8px 0 40px;
+  text-align: center;
+  color: var(--soft);
+}
+
+.l2-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l2-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1;
+  padding: 16px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #3a4a49, #222e2e);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  text-decoration: none;
+  transition: box-shadow 200ms ease;
+}
+/* Two glowing runes in the top corners. */
+.l2-card::before,
+.l2-card::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rune);
+  box-shadow: 0 0 8px var(--rune);
+}
+.l2-card::before {
+  left: 8px;
+}
+.l2-card::after {
+  right: 8px;
+}
+
+.l2-win {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #0c1718;
+  box-shadow: inset 0 0 0 2px #121c1c;
+}
+.l2-win img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.l2-name {
+  padding-top: 8px;
+  text-align: center;
+  font: 700 19px/1.25 'Alegreya SC', Georgia, serif;
+}
+
+.l2-card--name .l2-win {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+}
+.l2-card--name .l2-rune {
+  width: 64px;
+  height: auto;
+  filter: drop-shadow(0 0 12px rgba(127, 240, 255, 0.6));
+}
+.l2-win-name {
+  text-align: center;
+  font: 700 24px/1.2 'Alegreya SC', Georgia, serif;
+}
+
+.l2-card:focus-visible,
+.l2-back:focus-visible {
+  outline: 2px solid var(--rune);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .l2-card:hover {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.08),
+      0 8px 24px rgba(0, 0, 0, 0.5),
+      0 0 24px rgba(127, 240, 255, 0.35);
+  }
+  .l2-back:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 520px) {
+  .l2 h1 {
+    font-size: 32px;
+  }
+  .l2-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .l2-card {
+    padding: 8px;
+  }
+  .l2-win-name {
+    font-size: 17px;
+  }
+  .l2-name {
+    font-size: 15px;
+  }
+  .l2-card--name .l2-rune {
+    width: 40px;
+  }
+}

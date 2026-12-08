@@ -540,6 +540,30 @@ ts += ['} as const;', '', 'export type PlantKey = keyof typeof PLANT_SHEETS;', '
 with open(os.path.join(ROOT, 'src', 'shared', 'mossyArt.ts'), 'w') as f:
     f.write('\n'.join(ts))
 
+# ---------------------------------------------------------------- fallback project art
+# When a project has no screenshot, the /mobile and /live pages (and the admin
+# picker) can use one of these: a room prop (from the full-size original,
+# colour-matched) standing in a soft teal glow, moss along the bottom.
+ART = 512
+os.makedirs(os.path.join(OUT, 'art'), exist_ok=True)
+yy, xx = np.mgrid[0:ART, 0:ART]
+glow = np.clip(1 - np.sqrt(((xx - ART / 2) / (ART * 0.6)) ** 2 + ((yy - ART * 0.45) / (ART * 0.6)) ** 2), 0, 1) ** 1.5
+backdrop = (np.array([14, 46, 52]) + glow[..., None] * np.array([70, 130, 125])).clip(0, 255)
+moss = Image.open(os.path.join(OUT, 'moss-top.png')).convert('RGBA')
+for theme, (folder, items) in ROOM_SOURCES.items():
+    src_dir = os.path.join(ROOT, 'assets', folder)
+    if not os.path.isdir(src_dir):
+        continue
+    for key, fname, _ in items:
+        matched, _ = match_pack(open_art(os.path.join(src_dir, fname)), fade_base=False)
+        card = Image.fromarray(np.dstack([backdrop, np.full((ART, ART), 255)]).astype(np.uint8))
+        k = min(ART * 0.82 / matched.width, ART * 0.7 / matched.height)
+        prop = matched.resize((round(matched.width * k), round(matched.height * k)), Image.LANCZOS)
+        card.alpha_composite(prop, ((ART - prop.width) // 2, ART - 30 - prop.height))
+        for x in range(0, ART, moss.width):
+            card.alpha_composite(moss, (x, ART - 44))
+        card.convert('RGB').save(os.path.join(OUT, 'art', f'{key}.jpg'), quality=82)
+
 # Soft round light, tinted and added on top of glowing flowers.
 g = np.mgrid[0:96, 0:96]
 r = np.sqrt((g[0] - 47.5) ** 2 + (g[1] - 47.5) ** 2) / 48

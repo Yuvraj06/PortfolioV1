@@ -29,8 +29,9 @@ interface ContactLink {
  * and it bumps, pops out its icon, and opens the link.
  */
 export function buildContact(scene: Phaser.Scene, screenX: number, contact: AboutContact) {
-  const links: ContactLink[] = [
+  const all: (ContactLink & { value: string })[] = [
     {
+      value: contact.email,
       label: 'Email',
       icon: SpriteKey.iconEmail,
       open: () => {
@@ -38,16 +39,20 @@ export function buildContact(scene: Phaser.Scene, screenX: number, contact: Abou
       },
     },
     {
+      value: contact.linkedin,
       label: 'LinkedIn',
       icon: SpriteKey.iconLinkedin,
       open: () => window.open(contact.linkedin, '_blank', 'noopener,noreferrer'),
     },
     {
+      value: contact.resume,
       label: 'Resume',
       icon: SpriteKey.iconResume,
       open: () => window.open(contact.resume, '_blank', 'noopener,noreferrer'),
     },
   ];
+  // Only links that are filled in get a stone (e.g. no resume yet = two stones).
+  const links: ContactLink[] = all.filter((l) => l.value.trim() !== '');
 
   scene.add
     .text(screenX + SCREEN_W / 2, 92, 'Say hi', caveText(34, { title: true }))
@@ -59,7 +64,7 @@ export function buildContact(scene: Phaser.Scene, screenX: number, contact: Abou
     .setDepth(Depth.ui);
 
   const group = scene.physics.add.staticGroup();
-  const xs = [-180, 0, 180].map((dx) => screenX + SCREEN_W / 2 + dx);
+  const xs = links.map((_, i) => screenX + SCREEN_W / 2 + (i - (links.length - 1) / 2) * 180);
   const lastHit = new Map<Phaser.GameObjects.GameObject, number>();
 
   links.forEach((link, i) => {

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { content } from '../../content/loadContent';
-import { registerPlantAnims, type CaveBackdrop } from '../../features/cave';
+import { createDustPuffs, registerPlantAnims, type CaveBackdrop } from '../../features/cave';
 import { buildContact } from '../../features/contact';
 import { buildHallway, hallwayInteractables, hallwayWidth, openLink, type Exhibit, type Hallway } from '../../features/hallway';
 import { buildOverworld, PIT_W, PLAYER_START, type SurfacePit } from '../../features/overworld';
@@ -22,6 +22,7 @@ import {
 import { createPlayer, PLAYER_HALF_H } from '../../shared/player';
 import { SectionCamera } from '../../shared/sectionCamera';
 import { SpriteKey } from '../../shared/sprites';
+import { RENDER_SCALE } from '../constants';
 import { GameEvent, gameEvents, gameState, TITLE_ZOOM, TITLE_ZOOM_MS } from '../gameEvents';
 import { SOLID_KEY } from '../placeholderTextures';
 import { createPlayerKeys, updatePlayerMovement, type PlayerKeys } from '../playerControls';
@@ -45,6 +46,10 @@ export class WorldScene extends Phaser.Scene {
   private backdrops: CaveBackdrop[] = [];
   private promptText!: Phaser.GameObjects.Text;
   private locked = true;
+  private vignette!: Phaser.GameObjects.Image;
+  private dust!: ReturnType<typeof createDustPuffs>;
+  /** Was the player on the ground last frame (to spot jumps and landings). */
+  private wasOnGround = true;
   /** The exhibit currently zoomed into, once its details are showing. */
   private viewing: { hall: Hallway; exhibit: Exhibit } | null = null;
 
@@ -72,7 +77,11 @@ export class WorldScene extends Phaser.Scene {
     const width = Math.max(3 * SCREEN_W, nextLeft);
 
     this.physics.world.setBounds(0, 0, width, WORLD_H);
-    this.cameras.main.setBounds(0, 0, width, WORLD_H);
+    // The camera pivots on its top-left corner, so scroll is always the top-left
+    // of the view at any zoom; the base zoom undoes the larger canvas.
+    // (No camera bounds: Phaser's clamp assumes a centred pivot. Every camera
+    // move here places the view itself.)
+    this.cameras.main.setOrigin(0, 0).setZoom(RENDER_SCALE);
     this.solids = this.physics.add.staticGroup();
     const addSolid = (x: number, y: number, w: number, h: number) => this.addSolid(x, y, w, h);
 
@@ -86,6 +95,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.player = createPlayer(this, PLAYER_START.x, PLAYER_START.y, this.solids);
     this.player.setDepth(Depth.player);
+    this.dust = createDustPuffs(this);
 
     const contact = buildContact(this, overworld.contactScreenX, content.about.contact);
     this.physics.add.collider(this.player, contact.group, (p, b) =>
@@ -93,7 +103,7 @@ export class WorldScene extends Phaser.Scene {
     );
 
     // Darkened screen edges, fixed to the camera.
-    this.add.image(SCREEN_W / 2, SCREEN_H / 2, SpriteKey.vignette).setScrollFactor(0).setDepth(Depth.vignette);
+    this.vignette = this.add.image(0, 0, SpriteKey.vignette).setDepth(Depth.vignette);
 
     this.sectionCam = new SectionCamera(this, this.cameras.main);
     this.sectionCam.snapTo(this.player.x, this.player.y);
@@ -118,21 +128,57 @@ export class WorldScene extends Phaser.Scene {
    * the size of the TV's glass. Bounds are lifted so the camera can centre it.
    */
   private showTitleView() {
-    const cam = this.cameras.main;
-    cam.removeBounds();
-    cam.setZoom(TITLE_ZOOM);
-    cam.centerOn(SCREEN_W / 2, SCREEN_H / 2);
+    this.setView(SCREEN_W / 2, SCREEN_H / 2, TITLE_ZOOM);
   }
 
-  /** Runs in step with the TV's CSS zoom so the two stay pixel-matched. */
-  private zoomIntoGame() {
+  /**
+   * Points the camera at a world point with a zoom where 1 = one whole
+   * screen (960 x 480 world pixels) fills the canvas.
+   */
+  private setView(cx: number, cy: number, zoom: number) {
     const cam = this.cameras.main;
-    cam.zoomTo(1, TITLE_ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
-      if (progress < 1) return;
-      cam.setBounds(0, 0, this.physics.world.bounds.width, WORLD_H);
+    cam.setZoom(zoom * RENDER_SCALE);
+    cam.setScroll(cx - SCREEN_W / zoom / 2, cy - SCREEN_H / zoom / 2);
+  }
+
+  /** Where the camera is looking and how far in, in setView's terms. */
+  private currentView() {
+    const cam = this.cameras.main;
+    const zoom = cam.zoom / RENDER_SCALE;
+    return { cx: cam.scrollX + SCREEN_W / zoom / 2, cy: cam.scrollY + SCREEN_H / zoom / 2, zoom };
+  }
+
+  /** Eased move of centre and zoom together (replaces Phaser's pan + zoomTo). */
+  private moveView(cx: number, cy: number, zoom: number, duration: number, onDone: () => void) {
+    const from = this.currentView();
+    const t = { p: 0 };
+    this.tweens.add({
+      targets: t,
+      p: 1,
+      duration,
+      ease: 'Sine.easeInOut',
+      onUpdate: () =>
+        this.setView(
+          Phaser.Math.Linear(from.cx, cx, t.p),
+          Phaser.Math.Linear(from.cy, cy, t.p),
+          Phaser.Math.Linear(from.zoom, zoom, t.p),
+        ),
+      onComplete: onDone,
+    });
+  }
+
+  /** Runs in step with the TV's CSS zoom (same duration and easing) so the two stay pixel-matched. */
+  private zoomIntoGame() {
+    this.moveView(SCREEN_W / 2, SCREEN_H / 2, 1, TITLE_ZOOM_MS, () => {
       this.sectionCam.snapTo(this.player.x, this.player.y);
       this.locked = false;
     });
+  }
+
+  /** The vignette covers the view, but never more than one screen (so on the title it fits the TV glass). */
+  private placeVignette() {
+    const { cx, cy, zoom } = this.currentView();
+    this.vignette.setPosition(cx, cy).setScale(Math.min(1, 1 / zoom));
   }
 
   private addSolid(x: number, y: number, w: number, h: number) {
@@ -237,11 +283,13 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const camX = this.cameras.main.scrollX;
     this.backdrops.forEach((b) => b.update(camX, delta));
+    this.placeVignette();
 
     // Read one-shot presses every frame so a stale press never fires later.
     const ePressed = Phaser.Input.Keyboard.JustDown(this.keys.keyE);
 
     updatePlayerMovement(this.player, this.keys, this.locked);
+    this.puffOnJumpOrLand();
     if (this.locked) {
       this.promptText.setVisible(false);
       return;
@@ -271,21 +319,28 @@ export class WorldScene extends Phaser.Scene {
     if (fire) near.run();
   }
 
+  /** A puff of spores at the feet when the player leaves or hits the ground. */
+  private puffOnJumpOrLand() {
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    if (!body.enable) return;
+    const onGround = body.blocked.down || body.touching.down;
+    const feetY = this.player.y + PLAYER_HALF_H;
+    if (onGround && !this.wasOnGround) this.dust.land(this.player.x, feetY);
+    else if (!onGround && this.wasOnGround && body.velocity.y < 0) this.dust.jump(this.player.x, feetY);
+    this.wasOnGround = onGround;
+  }
+
   /** Camera flies into the exhibit's screen, then the screen switches to the project's details. */
   private zoomInto(hall: Hallway, exhibit: Exhibit) {
     this.locked = true;
     this.promptText.setVisible(false);
     this.player.setVelocity(0, 0);
     this.sectionCam.pause();
-    const cam = this.cameras.main;
     const zoom = Math.min(SCREEN_W / (exhibit.screen.width + 48), SCREEN_H / (exhibit.screen.height + 48));
-    cam.pan(exhibit.screen.centerX, exhibit.screen.centerY, ZOOM_MS, 'Sine.easeInOut', true);
-    cam.zoomTo(zoom, ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
-      if (progress === 1) {
-        exhibit.display.showDetails();
-        this.viewing = { hall, exhibit };
-        gameEvents.emit(GameEvent.ProjectView, { project: exhibit.project, categoryTitle: hall.category.title });
-      }
+    this.moveView(exhibit.screen.centerX, exhibit.screen.centerY, zoom, ZOOM_MS, () => {
+      exhibit.display.showDetails();
+      this.viewing = { hall, exhibit };
+      gameEvents.emit(GameEvent.ProjectView, { project: exhibit.project, categoryTitle: hall.category.title });
     });
   }
 
@@ -305,14 +360,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private zoomOut() {
-    const cam = this.cameras.main;
     const s = SectionCamera.scrollFor(this.player.x, this.player.y);
-    cam.pan(s.x + SCREEN_W / 2, s.y + SCREEN_H / 2, ZOOM_MS, 'Sine.easeInOut', true);
-    cam.zoomTo(1, ZOOM_MS, 'Sine.easeInOut', true, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
-      if (progress === 1) {
-        this.sectionCam.resume(this.player.x, this.player.y);
-        this.locked = false;
-      }
+    this.moveView(s.x + SCREEN_W / 2, s.y + SCREEN_H / 2, 1, ZOOM_MS, () => {
+      this.sectionCam.resume(this.player.x, this.player.y);
+      this.locked = false;
     });
   }
 }

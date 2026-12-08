@@ -4,11 +4,8 @@ import { Depth } from '../../shared/layout';
 import { FONT_BODY, FONT_TITLE } from '../../shared/fonts';
 import { solidRect } from '../../shared/solid';
 import type { HallwayTheme } from './themes';
+import { projectLinks, type ProjectLink } from '../../shared/projectLinks';
 
-export interface ProjectLink {
-  label: string;
-  url: string;
-}
 
 export interface ProjectScreen {
   /** Real links only ('#' and empty ones are left out), in the order they're numbered. */
@@ -27,13 +24,6 @@ export interface ProjectScreen {
 const TEXT_RES = 8;
 const PAD = 4;
 
-export function projectLinks(project: Project): ProjectLink[] {
-  const real = (u?: string) => !!u && u !== '#';
-  const out: ProjectLink[] = [];
-  if (real(project.links.github)) out.push({ label: 'GitHub', url: project.links.github! });
-  if (real(project.links.demo)) out.push({ label: 'Live demo', url: project.links.demo! });
-  return out;
-}
 
 export function imageKey(project: Project) {
   return `project-img:${project.image}`;

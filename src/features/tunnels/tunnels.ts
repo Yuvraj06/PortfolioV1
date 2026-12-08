@@ -115,7 +115,8 @@ export function travelThroughTunnel(
   const lastLeg = legs[legs.length - 1];
   const end = lastLeg[lastLeg.length - 1];
   const endScroll = SectionCamera.scrollFor(end.x, end.y);
-  const bounds = cam.getBounds();
+  // World bounds, not camera bounds (the camera runs without any).
+  const bounds = scene.physics.world.bounds;
   const progress = { t: 0 };
   const pt = new Phaser.Math.Vector2();
 

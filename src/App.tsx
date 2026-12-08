@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PhaserGame } from './game/PhaserGame';
 import { GameEvent, gameEvents, startGame } from './game/gameEvents';
-import { projectLinks } from './features/hallway';
 import { TitleScreen } from './features/title';
 import { content } from './content/loadContent';
 import type { Project } from './content/types';
 import { FONT_BODY } from './shared/fonts';
+import { projectLinks } from './shared/projectLinks';
 
 interface ProjectViewPayload {
   project: Project;

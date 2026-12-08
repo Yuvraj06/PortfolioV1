@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Category, Project } from '../../content/types';
-import { addLight, buildCaveBackdrop, dressCeiling, dressFloor, drawMossFloor, type CaveBackdrop } from '../cave';
+import { addCaveParticles, addLight, buildCaveBackdrop, dressCeiling, dressFloor, drawMossFloor, type CaveBackdrop } from '../cave';
 import type { Interactable } from '../../shared/interactable';
 import { Depth, HALL_TOP, SCREEN_H, SCREEN_W, WORLD_H, type Rect } from '../../shared/layout';
 import { ROOM_PROPS, SURFACE_ART } from '../../shared/mossyArt';
@@ -86,6 +86,7 @@ export function buildHallway(
   const entryX = left + ENTRY_X;
 
   const backdrop = buildCaveBackdrop(scene, { x: innerLeft, y: HALL_TOP, w: innerRight - innerLeft, h: SCREEN_H });
+  addCaveParticles(scene, { x: innerLeft, y: HALL_TOP + CEILING_H, w: innerRight - innerLeft, h: FLOOR_Y - HALL_TOP - CEILING_H + 40 });
 
   // Floor, ceiling (with the entry hole) and moss-faced walls.
   drawMossFloor(scene, left, right, FLOOR_Y);

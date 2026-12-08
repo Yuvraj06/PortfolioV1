@@ -13,7 +13,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  background: #000;
+  background: #020a12; /* matches the vignette's edge, so bars around the game blend in */
   overflow: hidden;
 }
 
@@ -52,8 +52,8 @@ body {
   box-sizing: content-box;
   width: calc(var(--cw) * var(--tv-scale));
   height: calc(var(--cw) * var(--tv-scale) / 2);
-  border: 24px solid #17181c;
-  border-radius: 40px;
+  border: clamp(10px, 2.4vmin, 24px) solid #17181c;
+  border-radius: clamp(16px, 4vmin, 40px);
   box-shadow:
     0 0 0 200vmax #050608,
     0 0 0 2px #000,
@@ -70,7 +70,9 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: clamp(8px, 1.6vmin, 16px);
+  /* Everything inside is sized in cqh (share of this screen's height). */
+  container-type: size;
 }
 
 .crt-screen.no-game {
@@ -92,8 +94,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 24px;
+  gap: 4cqh;
+  padding: 3cqh;
 }
 
 .crt-dim,
@@ -138,7 +140,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 1.6cqh;
 }
 
 .title-menu {
@@ -147,12 +149,12 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.8cqh;
 }
 
 .title-link {
   display: block;
-  padding: 8px;
+  padding: 1.2cqh;
   background: none;
   border: 0;
   border-radius: 4px;
@@ -169,11 +171,11 @@ body {
 .title-item {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 2.6cqh;
 }
 
 .title-pointer {
-  width: 20px;
+  width: 3.6cqh;
   display: flex;
 }
 
@@ -181,7 +183,7 @@ body {
   margin: 0;
   max-width: 32ch;
   text-align: center;
-  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: max(12px, 3cqh) / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #8f97a8;
 }
 

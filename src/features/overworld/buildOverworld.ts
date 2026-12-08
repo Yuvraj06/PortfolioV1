@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Category } from '../../content/types';
-import { buildCaveBackdrop, dressFloor, drawMossFloor, drawPitLips, type CaveBackdrop } from '../cave';
+import { addCaveParticles, buildCaveBackdrop, dressFloor, drawMossFloor, drawPitLips, type CaveBackdrop } from '../cave';
 import { TUNNEL_W } from '../tunnels';
 import { Depth, SCREEN_H, SCREEN_W, SURFACE_GROUND_Y } from '../../shared/layout';
 import { SURFACE_ART } from '../../shared/mossyArt';
@@ -44,6 +44,8 @@ export function buildOverworld(
   addSolid: AddSolid,
 ): Overworld {
   const backdrop = buildCaveBackdrop(scene, { x: 0, y: 0, w: width, h: SCREEN_H });
+  // Only the three reachable screens need particles.
+  addCaveParticles(scene, { x: 0, y: 0, w: 3 * SCREEN_W, h: SCREEN_H });
 
   const pits = categories.map((category, i) => ({ index: i, category, x: pitX(i, categories.length) }));
   const gaps = pits.map((p) => [p.x - PIT_W / 2, p.x + PIT_W / 2] as [number, number]);

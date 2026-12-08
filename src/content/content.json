@@ -1,7 +1,7 @@
 {
   "site": {
-    "portfolio": "https://portfolio.yuvrajbakshi.com",
-    "liveProjects": "https://projects.yuvrajbakshi.com"
+    "portfolio": "/mobile",
+    "liveProjects": "/live"
   },
   "categories": [
     {
@@ -13,15 +13,27 @@
         {
           "title": "Placeholder Robotics Project 1",
           "description": "Placeholder description of a robotics project — what it does, the problem it solves, and any notable results.",
-          "techStack": ["ROS", "Python", "C++"],
-          "links": { "github": "#", "demo": "#" },
+          "techStack": [
+            "ROS",
+            "Python",
+            "C++"
+          ],
+          "links": {
+            "github": "#",
+            "demo": "#"
+          },
           "image": ""
         },
         {
           "title": "Placeholder Robotics Project 2",
           "description": "Another placeholder robotics project entry, to be replaced with real content.",
-          "techStack": ["Arduino", "C++"],
-          "links": { "github": "#" },
+          "techStack": [
+            "Arduino",
+            "C++"
+          ],
+          "links": {
+            "github": "#"
+          },
           "image": ""
         }
       ]
@@ -35,15 +47,25 @@
         {
           "title": "Placeholder CS Project 1",
           "description": "Placeholder description of a CS project — algorithms, systems work, or coursework highlights go here.",
-          "techStack": ["TypeScript", "Node.js"],
-          "links": { "github": "#", "demo": "#" },
+          "techStack": [
+            "TypeScript",
+            "Node.js"
+          ],
+          "links": {
+            "github": "#",
+            "demo": "#"
+          },
           "image": ""
         },
         {
           "title": "Placeholder CS Project 2",
           "description": "Another placeholder CS project entry, to be replaced with real content.",
-          "techStack": ["Python"],
-          "links": { "github": "#" },
+          "techStack": [
+            "Python"
+          ],
+          "links": {
+            "github": "#"
+          },
           "image": ""
         }
       ]
@@ -57,26 +79,41 @@
         {
           "title": "This Portfolio Itself",
           "description": "You're playing it right now — a Mario-style platformer built with Phaser 3, React, and TypeScript.",
-          "techStack": ["Phaser 3", "React", "TypeScript", "Vite"],
-          "links": { "github": "#" },
+          "techStack": [
+            "Phaser 3",
+            "React",
+            "TypeScript",
+            "Vite"
+          ],
+          "links": {
+            "github": "#"
+          },
           "image": ""
         },
         {
           "title": "Placeholder Game Dev Project",
           "description": "Another placeholder game dev project entry, to be replaced with real content.",
-          "techStack": ["Unity", "C#"],
-          "links": { "github": "#", "demo": "#" },
+          "techStack": [
+            "Unity",
+            "C#"
+          ],
+          "links": {
+            "github": "#",
+            "demo": "#"
+          },
           "image": ""
         }
       ]
     }
   ],
   "about": {
+    "name": "Yuvraj Bakshi",
     "bio": "Computer Science undergraduate who designs and ships complete software products, from mobile and web apps to AI-powered features and the backends behind them. I enjoy turning a rough idea into working, well-structured code, and I pick up new languages and tools quickly. Outside core software, I have a strong interest in hardware, IoT and 3D printing.",
     "contact": {
       "email": "yuvrajb2006@gmail.com",
       "linkedin": "https://www.linkedin.com/in/yuv-xyz",
-      "resume": "/resume.pdf"
+      "resume": ""
     }
-  }
+  },
+  "live": []
 }

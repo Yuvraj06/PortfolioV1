@@ -8,6 +8,9 @@ import type Phaser from 'phaser';
 export const FONT_TITLE = '"Alegreya SC", Georgia, serif';
 export const FONT_BODY = '"Alegreya Sans", system-ui, sans-serif';
 
+/** How many texture pixels per text pixel. */
+export const TEXT_RESOLUTION = 3;
+
 /** Text colours, tinted toward the cave so words sit in the scene rather than on top of it. */
 export const TextColour = {
   title: '#dcefe4',
@@ -41,6 +44,9 @@ export function caveText(size: number, o: CaveTextOptions = {}): Phaser.Types.Ga
     stroke: '#06201f',
     strokeThickness: 1,
     shadow: { offsetX: 0, offsetY: 1, color: '#021012', blur: 6, fill: true, stroke: true },
+    // Rendered at 3x: the canvas is drawn at up to 2x and then stretched to the
+    // window, so 1x text textures came out soft and jagged.
+    resolution: TEXT_RESOLUTION,
   };
 }
 

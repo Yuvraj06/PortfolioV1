@@ -27,13 +27,20 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 
 ## Current state
 - **Title screen**: CRT TV with scanlines, flicker and colour fringing. The live first screen of the level shows through the glass. Menu: Play (desktop only), Portfolio, Live Projects. Play zooms the TV and the game camera in together.
-- Phones/tablets only see the title screen with the two links. The game never loads there.
+- **Three pages, one site** (`src/Root.tsx` picks by path; each is its own bundle, so phones never download the game):
+  - `/` the game (desktop). Phones/tablets see the title screen with links instead.
+  - `/mobile` the whole portfolio as one quiet scrolling page (layout M3): name, bio, projects grouped by category as rows you tap to open (picture or muted YouTube loop, description, links), contact. Works at any width; the title screen's Portfolio item and the in-game skip link go here.
+  - `/live` live projects as big square rune-stone cards (layout L2). Picture in the stone's window; with no picture, the rune stone and the project's name. Empty state until projects are added.
+- **Fallback pictures**: each room's props on a teal glow (`public/sprites/mossy/art/`, 9 of them). Projects with no screenshot get one from their room on /mobile; any project can pick one as `image: 'art:<key>'`.
 - **Look**: painted mossy cave (Mossy Cavern pack), colour-matched to the pack's own screenshots: cyan haze glowing in the middle, far layers washed out to light teal, near layers darker, navy hanging leaves, soft out-of-focus light dots. Nine layers scroll at different speeds: two far cave walls, a thick cyan fog bank, a mid layer (with faded animated plants), dense ground fog, dark teal haze patches so the fog isn't all white, a thin mist in front of the ground, big dark plants (some animated) standing in front of it, and the hanging leaves. Fog drifts on its own. Navy vignette on the screen edges.
 - **Player**: the BlueWizard from the pack, 56 px tall, with idle, walk and jump (jump plays once and holds until landing). Collision box is narrower than the art (18 x 44) and level with the feet. Rides tunnels in a mid-jump pose.
 - **Pits**: a soft round shadow where the fog meets the tunnel and a fade to black at the bottom, so there are no straight cut lines. The ground fades into black below instead of meeting a hard black block (`fadeRect` in `src/shared/solid.ts`).
 - **Ground**: bright moss edge behind the player and a strip of mixed grass blades in front, so the player walks through the grass; rocks and plants sit behind it so it hides their bases. Solid black underneath, with a lower row of mossy black mounds in front for depth (kept clear of the pit tunnels so the travel cut stays hidden).
 - **One world, one scene.** No scene changes anywhere.
 - **Fixed-screen camera**: sits on one 960x480 screen, slides to the next when the player crosses an edge.
+- **Sharp at any size**: the canvas is drawn at up to 2x (`RENDER_SCALE` in `src/game/constants.ts`, picked from window size and pixel density) and the camera zooms in to match. The camera pivots on its top-left corner and has no Phaser bounds; every move goes through `setView` / `moveView` in WorldScene. In-game text is rendered at 3x.
+- **Any aspect ratio**: the game keeps its 2:1 frame; bars around it use the vignette's dark navy so they blend in. The title screen's lettering is sized as a share of the TV (CSS container units), so it scales with the TV in any window shape instead of being cut off.
+- **Particles**: glowing spores drifting up behind the player and a few fireflies in front, in every cave area (pre-filled so areas never start empty), plus a spore puff at the feet on jumping and landing (`src/features/cave/particles.ts`).
 - Surface is 3 screens: start + About board → a pit per category side by side → contact screen with flag. A wall past the flag ends the surface.
 - **Travel**: walk into a pit and you fall. The camera follows fast down a moss tunnel, cuts to the room's own tunnel, and you drop out of a hole in the room's ceiling. The cut is invisible: both views are black earth + one tunnel with the texture lined up (see `src/shared/layout.ts`). Each pit's deeper tunnel only shows while it's ridden, so neighbours never appear in the cut view.
 - **Rooms**: moss caves with the same parallax backdrop, one per category, each in its own stretch so it can grow. Projects are mossy rune signboards hanging from the ceiling on two vines, the project in the sign's window, with a soft glow in the category's accent colour. Exit = tunnel in the right wall; you pop back out of the same pit. Themed props (AI-made, run through a matching pass: cooled to the cave teal, softer colour, base faded to black) stand in the widest free stretches of floor; glowing bits (eyes, lanterns) get a soft pulsing light. The hard right-angle seams (wall to floor, wall to ceiling, around the ceiling hole and the exit mouth) are hidden behind big moss clumps and hanging moss.
@@ -50,13 +57,17 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 ## Next up
 1. Make the site sturdier: responsive layout, bug sweep.
 2. Admin panel: add and edit projects (links, photos, videos) and the resume link without touching code.
-3. Fill in real projects and the two site links (through the admin panel once it exists).
+3. Fill in real projects, live projects and the resume (through the admin panel once it exists).
 4. Add a screenshot per project (`image` field) so the screens show real work.
 5. Page meta: description, OG image, favicon check.
 6. Delete the old Nintendo rips in `src/sprites/` and `tools/extract_world.py` (nothing uses them).
 
 ## Decisions
 - 2026-12-08: Art from the Mossy Cavern pack (Maaot). License allows free and commercial use and changes, no credit needed, but no sharing the raw files. So the raw pack stays out of git and only the cut-down game sprites are committed. No credit shown, by choice.
+- 2026-12-08: Sharpness by drawing the canvas at 2x with a matching camera zoom, instead of a bigger world: no game coordinates changed. Phaser's camera bounds and pan/zoom effects assume a centred pivot, so the camera is driven directly instead.
+- 2026-12-08: Kept the fixed 2:1 frame (with blended bars) rather than stretching the view to fill wide windows: the fixed screens and the hidden travel cut depend on every view being exactly one screen.
+- 2026-12-08: /mobile layout M3 (minimal rows) and /live layout L2 (rune stones), picked from three options each. /mobile doubles as the regular portfolio, replacing the guessed portfolio subdomain.
+- 2026-12-08: Resume link left empty until the admin can set it; empty contact links are hidden everywhere (the game shows two stones instead of three).
 - 2026-12-08: Project details show on the in-game screen itself (zoomed in) instead of a popup panel, so you never leave the game world.
 - 2026-12-08: Font option A "Storybook" (Alegreya SC + Alegreya Sans) over rounded, fantasy and modern options: suits the painted art and stays readable. Main menu keeps its pixel lettering as a retro contrast.
 - 2026-12-08: The boards get a stronger colour match than props (wood pulled to slate teal) so big flat surfaces don't stand out warm against the cave.
@@ -84,9 +95,8 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 
 ## Known issues
 - The pack's dash animations aren't used (no dash move yet).
-- Site links are guesses: `portfolio.yuvrajbakshi.com` and `projects.yuvrajbakshi.com`. Change them in `content.json`.
 - The travel cut happens mid-ride at full speed and hasn't been checked frame by frame by a person yet.
 - Contact blocks open links shortly after a key press. Chrome allows that; Safari may block the new tab. Not yet tested by hand.
 - Console shows "Cannot suspend a closed AudioContext" after hot reload. Comes from React dev mode creating the game twice. Harmless.
 - Keyboard only. Touch devices get the title screen links instead of the game.
-- Placeholder projects, resume link and site links are still in content.json (bio, email and LinkedIn are real).
+- Placeholder projects are still in content.json and the resume isn't set (bio, email and LinkedIn are real). No live projects yet.

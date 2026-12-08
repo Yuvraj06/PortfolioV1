@@ -1,10 +1,20 @@
 // Shared sizing/physics constants for the game.
-// The world itself (size, ground line, colliders) is derived from the World 1-1
-// stage rip — see src/game/worldData.ts. GAME_HEIGHT must stay equal to
-// WORLD.screenHeight so one camera view is exactly one NES screen.
-export const TILE_SIZE = 32;
+
+/** One screen of the world, in world pixels. The camera always shows exactly this much (at zoom 1). */
 export const GAME_WIDTH = 960;
 export const GAME_HEIGHT = 480;
+
+/**
+ * The canvas is drawn at GAME_WIDTH x GAME_HEIGHT times this, and the camera
+ * zooms by the same amount, so the world looks the same but text and art stay
+ * sharp when the window (or a high-DPI screen) shows the game large. Picked
+ * once at startup; 2 is plenty and keeps the GPU cost reasonable.
+ */
+export const RENDER_SCALE = (() => {
+  if (typeof window === 'undefined') return 1;
+  const fit = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
+  return Math.min(2, Math.max(1, Math.ceil(fit * (window.devicePixelRatio || 1) - 0.25)));
+})();
 
 export const GRAVITY_Y = 900;
 export const MOVE_SPEED = 200;
