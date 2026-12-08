@@ -1,14 +1,9 @@
-/** Bindings and settings from wrangler.toml (and .dev.vars locally). */
+/** Bindings and settings from wrangler.toml, plus secrets (and .dev.vars locally). */
 export interface Env {
   DB: D1Database;
   MEDIA: R2Bucket;
-  ADMIN_EMAIL: string;
-  /** e.g. "yourteam.cloudflareaccess.com" */
-  ACCESS_TEAM_DOMAIN: string;
-  /** The Access application's audience tag. */
-  ACCESS_AUD: string;
-  /** "1" only in local .dev.vars: skips the Access check. */
-  DEV_ADMIN_BYPASS?: string;
+  /** Secret: pbkdf2$<iterations>$<salt>$<hash>, made with `npm run admin:hash`. */
+  ADMIN_PASSWORD_HASH: string;
 }
 
 export function json(data: unknown, init: ResponseInit = {}) {

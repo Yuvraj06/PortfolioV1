@@ -12,7 +12,7 @@ You fall down pits into cave rooms where every project sits on a framed screen y
 - TypeScript + Vite: type safety and a fast dev server.
 - Python + Pillow/numpy/scipy (tools only): cuts the art pack into game sprites.
 - @fontsource (Alegreya SC, Alegreya Sans): fonts bundled with the site, so no requests go to Google.
-- Cloudflare Pages + Functions, D1 (database), R2 (file storage), Access (admin login): hosting and the content API. Cheap, fast, videos handled as YouTube links.
+- Cloudflare Pages + Functions, D1 (database), R2 (file storage): hosting, the content API and admin sign-in. Cheap, fast, videos handled as YouTube links.
 
 ## Run it
 ```
@@ -61,14 +61,15 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 ## Content and API
 - Site content (bio, contact, categories and projects, live projects) is one JSON document in D1, served at `GET /api/content` (re-checked on every page load, 304 when unchanged). The site loads it before showing anything and falls back to `src/content/content.json` if the API is down or slow (3 s).
 - Admin API (`/api/admin/*`): `GET/PUT content` (checked by `src/content/validate.ts`, shared with the site; a save based on an old version is refused), `revisions` (last 50 saves, restore), `media` (upload PNG/JPG/WebP/GIF up to 8 MB or PDF up to 15 MB to R2, served at `/media/<random>.ext`).
-- Only the admin can use it: Cloudflare Access does the login; every request's signed token, audience and email are checked (`functions/_lib/auth.ts`). A localhost-only bypass for development lives in `.dev.vars` (gitignored).
+- Only the admin can use it: one password (`functions/_lib/auth.ts`). Only a salted PBKDF2 hash is stored, as the `ADMIN_PASSWORD_HASH` secret (`npm run admin:hash`); nothing about it reaches the browser. Signing in sets a 12-hour HttpOnly, SameSite=Strict session cookie (only its hash is stored). Brute force: 5 wrong tries per IP locks that IP for 15 minutes, 30 per hour pauses all sign-in, every wrong try is slowed down, the check is constant-time. Changes must come from the site's own origin. `/admin` can't be framed (`public/_headers`).
 - Each project can set what its in-game screen shows: title card, picture, or video. Video screens show the YouTube thumbnail with a play mark; zooming in plays the video muted and looping over the screen, with the title and links along the bottom.
-- Going live: step-by-step in `DEPLOY.md` (Cloudflare account, D1 and R2, Pages, Access).
+- Going live: step-by-step in `DEPLOY.md` (Cloudflare account, D1 and R2, Pages, admin password).
 
 ## Admin (/admin)
 - Layout: sections on the left (Profile & contact, Live projects, each room, + New room), the list in the middle, the editor, and a live preview on the right (the in-game sign, the /mobile row, the /live card) that updates as you type. Uses the real /mobile and /live components, so it can't drift from the site.
 - Edit: name, bio, email, LinkedIn, resume (upload a PDF or paste a link); rooms (name, look, add, delete); projects (title, description, tech tags, GitHub, demo, picture = upload / built-in / none, YouTube link, what the in-game screen shows); live projects (title, link, picture).
 - Reorder by dragging or the arrow buttons. Delete asks first. Nothing goes live until Save (also Cmd/Ctrl+S). Unsaved changes are marked and leaving the page warns you. History restores any of the last 50 versions (then Save to make it live).
+- Signed out, /admin is a blank page with one password box. Log out is in the top bar.
 - Problems are checked before saving and listed in plain words. Its own small bundle (23 KB), no game code.
 
 ## In progress
@@ -83,6 +84,7 @@ The raw art goes in `assets/` (gitignored): the "Mossy Cavern" pack by Maaot fro
 
 ## Decisions
 - 2026-12-08: Art from the Mossy Cavern pack (Maaot). License allows free and commercial use and changes, no credit needed, but no sharing the raw files. So the raw pack stays out of git and only the cut-down game sprites are committed. No credit shown, by choice.
+- 2026-12-08: Admin sign-in is a password checked by our own API instead of Cloudflare Zero Trust Access: simpler to set up and use, with lockouts against guessing.
 - 2026-12-08: Admin layout: A1's sidebar and list with A2's live preview.
 - 2026-12-08: Content stored as one JSON document (plus revisions) rather than tables: it's small, always edited together, saved atomically, and easy to undo.
 - 2026-12-08: Videos on in-game screens are a page element laid over the canvas while zoomed in (a YouTube embed can't be drawn into the canvas).

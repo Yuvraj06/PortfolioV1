@@ -1,3 +1,3 @@
 # Copy to .dev.vars (gitignored) for local development.
-# Skips the Cloudflare Access check so /admin works on localhost. Never set this in production.
-DEV_ADMIN_BYPASS = "1"
+# The hashed admin password: run `npm run admin:hash` and paste the output here.
+ADMIN_PASSWORD_HASH = "pbkdf2$100000$...$..."

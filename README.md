@@ -48,8 +48,8 @@ also show a picture or play its YouTube video, muted and looping, right on the s
 - A **live preview** of the sign, the `/mobile` row and the `/live` card as you type.
 - Drag to reorder, nothing goes live until **Save**, and **History** restores any of
   the last 50 versions.
-- Locked to one email with Cloudflare Access; the API also checks the signed login
-  on every change.
+- Behind one password, checked only on the server against a salted hash, with
+  lockouts after repeated wrong tries and an HttpOnly session cookie.
 
 ## How it works
 
@@ -79,7 +79,7 @@ also show a picture or play its YouTube video, muted and looping, right on the s
 | Game | [Phaser 4](https://phaser.io) (arcade physics, WebGL) |
 | UI | React 19, TypeScript, Vite |
 | Fonts | Alegreya SC and Alegreya Sans, bundled with `@fontsource` |
-| Hosting and API | Cloudflare Pages + Functions, D1, R2, Access |
+| Hosting and API | Cloudflare Pages + Functions, D1, R2 |
 | Art pipeline | Python (Pillow, NumPy, SciPy) |
 
 ## Run it locally
@@ -92,7 +92,7 @@ npm run dev                     # http://localhost:5173 (uses the bundled conten
 With the content API and admin:
 
 ```bash
-cp .dev.vars.example .dev.vars  # once: lets /admin work on localhost
+cp .dev.vars.example .dev.vars  # once, then add your password hash (npm run admin:hash)
 npm run db:migrate:local        # once: creates the local database
 npm run dev:api                 # API on :8788 — leave it running
 npm run dev                     # http://localhost:5173 and /admin

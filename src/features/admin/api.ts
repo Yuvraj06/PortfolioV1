@@ -36,6 +36,15 @@ export interface Loaded {
 }
 
 export const api = {
+  login: (password: string) =>
+    call<{ ok: true }>('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password }),
+    }),
+
+  logout: () => call<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+
   load: () => call<Loaded>('/api/admin/content'),
 
   save: (content: PortfolioContent, basedOn: string | null) =>

@@ -1,7 +1,7 @@
 # Cloudflare Pages: the built site (dist/) plus the API in functions/.
 # Local:  npm run db:migrate:local  then  npm run dev:api  (alongside npm run dev)
 # Live:   see DEPLOY.md
-name = "yuvrajbakshi"
+name = "portfoliov1"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
@@ -16,10 +16,7 @@ migrations_dir = "migrations"
 binding = "MEDIA"
 bucket_name = "portfolio-media"
 
-[vars]
-# Who may use /admin. Cloudflare Access does the login; the API double-checks
-# the signed token and this email on every change.
-ADMIN_EMAIL = "yuvrajb2006@gmail.com"
-# Filled in after setting up Cloudflare Access (see DEPLOY.md):
-ACCESS_TEAM_DOMAIN = ""
-ACCESS_AUD = ""
+# Secret (not in this file): ADMIN_PASSWORD_HASH, the hashed admin password.
+# Make it with `npm run admin:hash`, then set it with
+#   npx wrangler pages secret put ADMIN_PASSWORD_HASH --project-name portfoliov1
+# (locally it goes in .dev.vars).

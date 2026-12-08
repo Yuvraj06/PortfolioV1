@@ -11,7 +11,9 @@
     "dev:api": "wrangler pages dev public --port 8788",
     "db:migrate:local": "wrangler d1 migrations apply portfolio --local",
     "preview:cf": "npm run build && wrangler pages dev",
-    "deploy": "npm run build && wrangler pages deploy --branch main"
+    "deploy": "npm run build && wrangler pages deploy --branch main",
+    "admin:hash": "node tools/hash-password.mjs",
+    "db:migrate:remote": "wrangler d1 migrations apply portfolio --remote"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",

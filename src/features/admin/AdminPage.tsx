@@ -137,6 +137,19 @@ export function AdminPage() {
         <button type="button" className="ad-btn ad-primary" disabled={!dirty || saving} onClick={() => void save()}>
           {saving ? 'Saving…' : 'Save'}
         </button>
+        <button
+          type="button"
+          className="ad-btn"
+          onClick={async () => {
+            if (dirty && !window.confirm('You have unsaved changes. Log out anyway?')) return;
+            await api.logout().catch(() => undefined);
+            setDraft(null);
+            setSavedJson('');
+            setStatus({ kind: 'error', status: 401, message: '' });
+          }}
+        >
+          Log out
+        </button>
       </header>
 
       {notice && (
@@ -382,7 +395,7 @@ function ItemList({
   );
 }
 
-/** Shown while loading, or when not signed in / the API isn't reachable. */
+/** Shown while loading, when signed out (just a password box), or when the API isn't reachable. */
 function AdminGate({ status, onRetry }: { status: Status; onRetry: () => void }) {
   if (status.kind === 'loading') {
     return (
@@ -392,16 +405,62 @@ function AdminGate({ status, onRetry }: { status: Status; onRetry: () => void })
       </div>
     );
   }
-  const message = status.kind === 'error' ? status.message : '';
-  const notSignedIn = status.kind === 'error' && status.status === 401;
+  if (status.kind === 'error' && status.status === 401) return <PasswordGate onSignedIn={onRetry} />;
   return (
     <div className="ad-gate">
-      <h1>{notSignedIn ? 'Sign in to continue' : "Can't open the admin"}</h1>
-      <p>{notSignedIn ? 'This page is only for the site owner. Reload to sign in with your email.' : message}</p>
-      <button type="button" className="ad-btn ad-primary" onClick={notSignedIn ? () => window.location.reload() : onRetry}>
-        {notSignedIn ? 'Sign in' : 'Try again'}
+      <h1>Can't open the admin</h1>
+      <p>{status.kind === 'error' ? status.message : ''}</p>
+      <button type="button" className="ad-btn ad-primary" onClick={onRetry}>
+        Try again
       </button>
     </div>
+  );
+}
+
+/** A blank page with one password box. The check happens on the server only. */
+function PasswordGate({ onSignedIn }: { onSignedIn: () => void }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <form
+      className="ad-gate"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!password || busy) return;
+        setBusy(true);
+        setError('');
+        try {
+          await api.login(password);
+          setPassword('');
+          onSignedIn();
+        } catch (err) {
+          setError(err instanceof ApiError ? err.message : 'Could not sign in.');
+          setBusy(false);
+        }
+      }}
+    >
+      <label htmlFor="ad-password" className="sr-only">
+        Password
+      </label>
+      <input
+        id="ad-password"
+        className="ad-in ad-password"
+        type="password"
+        autoComplete="current-password"
+        autoFocus
+        value={password}
+        disabled={busy}
+        aria-invalid={!!error}
+        aria-describedby={error ? 'ad-password-error' : undefined}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      {error && (
+        <p id="ad-password-error" className="ad-error-inline" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
